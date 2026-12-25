@@ -42,6 +42,9 @@ else
 fi
 node scripts/seed.mjs
 unset OWNER_PASSWORD DB_ROOT PGPASSWORD NEON_DATABASE_URL
+if [ -n "${DEMO_PERSISTENCE_CHECK:-}" ]; then
+  node --import tsx scripts/demo-persistence.ts
+fi
 if [ "$demo_mode" = local ]; then
   node --import tsx scripts/worker.ts &
   worker_pid=$!
