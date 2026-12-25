@@ -71,3 +71,9 @@ For the isolated provider browser test, stop the 3411 server and run `sh scripts
 | tests | Real PostgreSQL, browser, keyboard, accessibility and local timing checks |
 
 The server guard restricts this build to local mode and the named loopback databases. Leave that guard in place. A successful optimized build does not configure a commercial deployment. See the launch gates before planning staging.
+
+## Persistent hosted simulator
+
+Create a dedicated Neon Free project. In its connection dialog choose the database owner and disable connection pooling. Copy the direct PostgreSQL URL with its TLS options. On the Render service, open **Environment** and add `NEON_DATABASE_URL` as a private environment variable. Save and deploy the latest commit. The app initializes a fresh catalogue in the Neon database and keeps orders and accounts there across restarts. Keep the connection string out of source files and logs.
+
+The hosted process forces simulator payments and shipping and uses local-only email. The Neon demo skips notification jobs and the periodic worker so idle database compute can suspend. The default Docker path still uses temporary storage when the variable is absent. Existing records from the temporary database are separate from the new catalogue.

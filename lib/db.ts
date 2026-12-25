@@ -13,10 +13,19 @@ const scope = globalThis as typeof globalThis & { hoaPool?: Pool; jobsPool?: Poo
 export const pool = (scope.hoaPool ??= new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
-  connectionTimeoutMillis: 3000,
+  connectionTimeoutMillis: process.env.STORE_MODE === 'neon_demo' ? 12000 : 3000,
   statement_timeout: 8000,
 }))
 export function local() {
+  if (
+    process.env.STORE_MODE === 'neon_demo' &&
+    process.env.HOSTED_DEMO === '1' &&
+    process.env.PAYMENT_PROVIDER === 'simulator' &&
+    process.env.SHIPPING_PROVIDER === 'simulator' &&
+    process.env.MAIL_PROVIDER === 'local'
+  )
+    return
+
   if (
     process.env.STORE_MODE !== 'local' ||
     !/^postgres:\/\/hoa:\w+@127\.0\.0\.1:55473\/hoa(_test)?$/.test(process.env.DATABASE_URL || '')
@@ -32,13 +41,17 @@ export async function workerTx<T>(job: (db: PoolClient) => Promise<T>) {
   const password = process.env.JOBS_PASSWORD
   if (!password || !/^\w{64}$/.test(password)) throw new Problem('Worker unavailable', 503)
   const jobs = (scope.jobsPool ??= new Pool({
-    host: '127.0.0.1',
-    port: 55473,
-    user: 'hoa_jobs',
-    database: new URL(process.env.DATABASE_URL!).pathname.slice(1),
-    password,
+    ...(process.env.STORE_MODE === 'neon_demo'
+      ? { connectionString: process.env.JOBS_DATABASE_URL }
+      : {
+          host: '127.0.0.1',
+          port: 55473,
+          user: 'hoa_jobs',
+          database: new URL(process.env.DATABASE_URL!).pathname.slice(1),
+          password,
+        }),
     max: 4,
-    connectionTimeoutMillis: 3000,
+    connectionTimeoutMillis: process.env.STORE_MODE === 'neon_demo' ? 12000 : 3000,
     statement_timeout: 8000,
     allowExitOnIdle: true,
   }))

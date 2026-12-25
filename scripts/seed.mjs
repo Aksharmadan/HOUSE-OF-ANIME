@@ -1,18 +1,24 @@
 import pg from 'pg'
 import { scryptSync, randomBytes } from 'node:crypto'
 const { STORE_MODE, DATABASE_URL, DB_ROOT, OWNER_PASSWORD, OWNER_EMAIL } = process.env
+const neonDemo = STORE_MODE === 'neon_demo' && process.env.HOSTED_DEMO === '1'
 if (
-  STORE_MODE !== 'local' ||
-  !/^postgres:\/\/hoa:\w+@127\.0\.0\.1:55473\/hoa(_test)?$/.test(DATABASE_URL)
+  !neonDemo &&
+  (STORE_MODE !== 'local' ||
+    !/^postgres:\/\/hoa:\w+@127\.0\.0\.1:55473\/hoa(_test)?$/.test(DATABASE_URL))
 )
-  throw Error('Local only')
-const db = new pg.Client({
-  host: '127.0.0.1',
-  port: 55473,
-  database: new URL(DATABASE_URL).pathname.slice(1),
-  user: 'postgres',
-  password: DB_ROOT,
-})
+  throw Error('Expected an isolated demo database')
+const db = new pg.Client(
+  neonDemo
+    ? { connectionString: process.env.NEON_DATABASE_URL }
+    : {
+        host: '127.0.0.1',
+        port: 55473,
+        database: new URL(DATABASE_URL).pathname.slice(1),
+        user: 'postgres',
+        password: DB_ROOT,
+      },
+)
 await db.connect()
 const salt = randomBytes(16).toString('hex')
 await db.query('begin')
