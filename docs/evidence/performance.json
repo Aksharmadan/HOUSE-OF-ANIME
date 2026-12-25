@@ -1,0 +1,50 @@
+[
+  {
+    "route": "/",
+    "width": 390,
+    "lcp": 140,
+    "cls": 0,
+    "ttfb": 17.30000001192093,
+    "transferredBytes": 1205907
+  },
+  {
+    "route": "/",
+    "width": 1440,
+    "lcp": 80,
+    "cls": 0,
+    "ttfb": 11.5,
+    "transferredBytes": 1205907
+  },
+  {
+    "route": "/shop",
+    "width": 390,
+    "lcp": 116,
+    "cls": 0,
+    "ttfb": 12.800000011920929,
+    "transferredBytes": 1118860
+  },
+  {
+    "route": "/shop",
+    "width": 1440,
+    "lcp": 112,
+    "cls": 0,
+    "ttfb": 9.800000011920929,
+    "transferredBytes": 1118860
+  },
+  {
+    "route": "/figure/itachi",
+    "width": 390,
+    "lcp": 84,
+    "cls": 0,
+    "ttfb": 8.299999952316284,
+    "transferredBytes": 922484
+  },
+  {
+    "route": "/figure/itachi",
+    "width": 1440,
+    "lcp": 84,
+    "cls": 0,
+    "ttfb": 9.699999988079071,
+    "transferredBytes": 922484
+  }
+]

@@ -1,0 +1,740 @@
+{
+  "browser": "159.0.8154.113",
+  "widths": [
+    390,
+    768,
+    1440,
+    320,
+    360,
+    375,
+    430,
+    1024,
+    1280,
+    1920
+  ],
+  "summary": [
+    {
+      "key": "home",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "ms": 1161
+    },
+    {
+      "key": "luffy",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "ms": 961
+    },
+    {
+      "key": "gojo",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "ms": 1019
+    },
+    {
+      "key": "viewer",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 15,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        },
+        {
+          "width": 1440,
+          "axePasses": 15,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "ms": 805
+    },
+    {
+      "key": "search",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 16,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 16,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 821
+    },
+    {
+      "key": "series",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 14,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 14,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 803
+    },
+    {
+      "key": "shop",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 994
+    },
+    {
+      "key": "about",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 806
+    },
+    {
+      "key": "help",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 830
+    },
+    {
+      "key": "wishlist",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 797
+    },
+    {
+      "key": "bag",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 782
+    },
+    {
+      "key": "checkout",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 793
+    },
+    {
+      "key": "account",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 791
+    },
+    {
+      "key": "admin",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 712
+    },
+    {
+      "key": "missing",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 17,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 17,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 769
+    },
+    {
+      "key": "no-results",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 887
+    },
+    {
+      "key": "figure-itachi",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 993
+    },
+    {
+      "key": "figure-luffy",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 944
+    },
+    {
+      "key": "figure-gojo",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 1032
+    },
+    {
+      "key": "figure-kakashi",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 971
+    },
+    {
+      "key": "figure-levi",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 946
+    },
+    {
+      "key": "figure-zoro",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 969
+    },
+    {
+      "key": "figure-naruto",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 978
+    },
+    {
+      "key": "figure-goku",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 943
+    },
+    {
+      "key": "saved",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 792
+    },
+    {
+      "key": "drawer",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 14,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 14,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 800
+    },
+    {
+      "key": "filled-bag",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 22,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 784
+    },
+    {
+      "key": "checkout-review",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 25,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 25,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 923
+    },
+    {
+      "key": "receipt",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 803
+    },
+    {
+      "key": "refund",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 845
+    },
+    {
+      "key": "register",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 24,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 953
+    },
+    {
+      "key": "overview",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 900
+    },
+    {
+      "key": "orders",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 814
+    },
+    {
+      "key": "manage-order",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 13,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 13,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 813
+    },
+    {
+      "key": "collection",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "ms": 895
+    },
+    {
+      "key": "tracked",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 21,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 920
+    },
+    {
+      "key": "inventory",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 23,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 951
+    },
+    {
+      "key": "edit",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 15,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 15,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 824
+    },
+    {
+      "key": "new",
+      "checks": [
+        {
+          "width": 390,
+          "axePasses": 14,
+          "violations": [],
+          "needsReview": []
+        },
+        {
+          "width": 1440,
+          "axePasses": 14,
+          "violations": [],
+          "needsReview": []
+        }
+      ],
+      "ms": 837
+    }
+  ],
+  "issues": []
+}

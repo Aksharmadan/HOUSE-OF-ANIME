@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House of Anime · Render review</title>
+<style>
+*{box-sizing:border-box}body{background:#0b0b0c;color:#f7f5f0;margin:0;font:16px/1.5 system-ui,sans-serif}header{position:sticky;top:0;background:#111;padding:16px 4vw;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #444}b{margin-right:auto}select,button{font:inherit;color:inherit;background:#1e1e20;border:1px solid #555;border-radius:5px;padding:8px;max-width:100%}button{cursor:pointer}button:hover,button:focus{border-color:#ff6026}main{display:grid;grid-template-columns:1fr 1.7fr 2.7fr;gap:18px;align-items:start;padding:2vw}img{display:block;width:100%;border:1px solid #333}a{color:#ff986f;font-weight:600;text-decoration:none}p{margin:16px 2vw;color:#bbb;font-size:14px}@media(max-width:780px){main{grid-template-columns:1fr}img{max-width:100%}header{padding:10px}b{width:100%}}
+</style>
+<header><b>House of Anime / Chrome review</b><button id="prev" aria-label="Previous view">←</button><select id="views" aria-label="View"></select><button id="next" aria-label="Next view">→</button></header>
+<p>Local preview with synthetic details. Select a screenshot to inspect the original capture. Dialogs use viewport captures.</p>
+<main id="gallery"></main>
+<script>
+const keys='home luffy gojo viewer search series shop about help wishlist bag checkout account admin missing no-results figure-itachi figure-luffy figure-gojo figure-kakashi figure-levi figure-zoro figure-naruto figure-goku saved drawer filled-bag checkout-review receipt refund register overview orders manage-order collection tracked inventory edit new'.split(' ')
+const views=document.querySelector('#views')
+keys.forEach((key,i)=>views.add(new Option((i+1)+' / '+keys.length+' · '+key.replaceAll('-',' '),key)))
+function render(){
+ const name=views.value
+ document.querySelector('#gallery').innerHTML=[390,768,1440].map(w=>'<a href="evidence/'+name+'-'+w+'.jpg">'+w+' px ↗<img alt="'+name+' at '+w+' pixels" src="evidence/'+name+'-'+w+'.jpg"></a>').join('')
+ window.scrollTo(0,0)
+}
+views.onchange=render
+for(const [id,step] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{views.selectedIndex=(views.selectedIndex+keys.length+step)%keys.length;render()}
+render()
+</script>
+</html>

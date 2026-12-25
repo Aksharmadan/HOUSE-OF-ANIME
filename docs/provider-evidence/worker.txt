@@ -1,0 +1,5 @@
+
+> worker
+> node --env-file=.env.local --env-file=.local/providers.env --import tsx scripts/worker.ts --once
+
+{"event":"worker","released":0,"jobs":0,"failed_jobs":0,"overdue_jobs":0,"exceptions":0,"stale_holds":0,"stock_mismatches":0}

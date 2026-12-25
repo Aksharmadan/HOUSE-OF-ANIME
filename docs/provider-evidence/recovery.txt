@@ -1,0 +1,8 @@
+
+> recovery
+> sh scripts/recovery.sh
+
+products, stock, orders, gross order paise, events, stock movements, users, jobs, webhook deliveries, carrier events, RLS policies
+source   [25, 71, 13, 2685327, 20, 45, 3, 32, 3, 1, 3]
+restored [25, 71, 13, 2685327, 20, 45, 3, 32, 3, 1, 3]
+Restore comparison passed

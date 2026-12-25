@@ -1,0 +1,22 @@
+
+> test
+> node --env-file=.env.local --import tsx --test tests/*.test.ts
+
+✔ runtime is a non-owner role on the isolated database (24.201417ms)
+✔ customer registration, role policy, session rotation and RLS isolate records (146.127792ms)
+✔ server pricing, quantities, PIN, coupon expiry and limits (12.474584ms)
+✔ 12 independent customers racing for one unit produce exactly one sale (32.204917ms)
+✔ same checkout in parallel, event replay, mismatched retries and double refund (23.751917ms)
+✔ forced rollback and expiry release inventory and coupon just once (28.45725ms)
+✔ shipment, delivery and returned stock follow ordered transitions (21.504292ms)
+✔ raster uploads re-encode, bad input rejected and stale stock detected (16.0095ms)
+✔ concurrent final coupon credit is redeemed once and restocked after cancellation (14.121375ms)
+✔ absent or expired session cannot read the saved shelf or order history (11.587042ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 532.762417

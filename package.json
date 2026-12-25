@@ -1,0 +1,47 @@
+{
+  "name": "house-of-anime",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/preview.mjs dev",
+    "build": "next build",
+    "start": "node scripts/preview.mjs start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --env-file=.env.local --env-file=.local/provision.env --env-file=.local/test.env --import tsx --test tests/*.test.ts",
+    "audit:ui": "node --env-file=.env.local --env-file=.local/provision.env --env-file=.local/test.env --import tsx tests/browser.ts",
+    "setup": "sh scripts/setup.sh",
+    "cleanup": "node --env-file=.env.local --import tsx scripts/cleanup.ts",
+    "setup:test": "sh scripts/test-db.sh",
+    "server:test": "sh scripts/test-server.sh",
+    "performance": "tsx tests/performance.ts",
+    "recovery": "sh scripts/recovery.sh",
+    "interactions": "tsx tests/interactions.ts",
+    "worker": "node --env-file=.env.local --env-file=.local/providers.env --import tsx scripts/worker.ts",
+    "check:providers": "node --env-file=.env.local --env-file=.local/providers.env --import tsx scripts/check.ts",
+    "server:fixtures": "sh scripts/provider-test-server.sh",
+    "test:providers": "tsx tests/provider-ui.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "otpauth": "^9.6.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

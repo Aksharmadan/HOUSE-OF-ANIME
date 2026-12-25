@@ -1,0 +1,45 @@
+
+> audit:ui
+> node --env-file=.env.local --import tsx tests/browser.ts
+
+Checking home
+Checking luffy
+Checking gojo
+Checking viewer
+Checking search
+Checking series
+Checking shop
+Checking about
+Checking help
+Checking wishlist
+Checking bag
+Checking checkout
+Checking account
+Checking admin
+Checking missing
+Checking no-results
+Checking figure-itachi
+Checking figure-luffy
+Checking figure-gojo
+Checking figure-kakashi
+Checking figure-levi
+Checking figure-zoro
+Checking figure-naruto
+Checking figure-goku
+Checking saved
+Checking drawer
+Checking filled-bag
+Checking checkout-review
+Checking receipt
+Checking refund
+Checking register
+Checking overview
+Checking orders
+Checking manage-order
+Checking collection
+Checking tracked
+Checking inventory
+Checking edit
+Checking new
+Journeys complete 39 0
+[]

@@ -1,0 +1,30 @@
+
+> test
+> node --env-file=.env.local --env-file=.local/provision.env --env-file=.local/test.env --import tsx --test tests/*.test.ts
+
+✔ runtime is a non-owner role on the isolated database (21.212792ms)
+✔ customer registration, role policy, session rotation and RLS isolate records (643.165084ms)
+✔ server pricing, quantities, PIN, coupon expiry and limits (14.211375ms)
+✔ 12 independent customers racing for one unit produce exactly one sale (40.489ms)
+✔ same checkout in parallel, event replay, mismatched retries and double refund (38.635167ms)
+✔ forced rollback and expiry release inventory and coupon just once (59.613083ms)
+✔ shipment, delivery and returned stock follow ordered transitions (35.918292ms)
+✔ raster uploads re-encode, bad input rejected and stale stock detected (28.859584ms)
+✔ concurrent final coupon credit is redeemed once and restocked after cancellation (39.488708ms)
+✔ absent or expired session cannot read the saved shelf or order history (18.532875ms)
+✔ owner authentication requires the dedicated route and a fresh authenticator code (788.943333ms)
+✔ code purpose, single use, guest order recovery and password-reset revocation (1097.385833ms)
+✔ Razorpay test only, one order, callback proof, captured amount, webhook replay and refund worker (198.519625ms)
+✔ Razorpay lost create response recovers by receipt and late capture goes to review (27.155916ms)
+✔ Shiprocket login, one 401 renewal, courier estimate, tracking, webhook and no live mutations (70.35125ms)
+✔ damaged returns stay out of available stock (27.096041ms)
+✔ database roles restrict session data, challenges and access outside an active session (14.233708ms)
+✔ stock ledger discrepancy is detected without rewriting inventory (5.481125ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3563.376416

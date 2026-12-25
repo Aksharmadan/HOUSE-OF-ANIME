@@ -1,0 +1,8 @@
+
+> interactions
+> tsx tests/interactions.ts
+
+PASS keyboard skip link, search and Escape, standard motion configured
+PASS reduced motion, mobile Buy now, invalid coupon recovery and required email
+PASS removal from persistent bag
+PASS ascending and descending price order

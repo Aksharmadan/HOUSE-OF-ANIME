@@ -1,0 +1,134 @@
+import pg from 'pg'
+import { scryptSync, randomBytes } from 'node:crypto'
+const { STORE_MODE, DATABASE_URL, DB_ROOT, OWNER_PASSWORD, OWNER_EMAIL } = process.env
+if (
+  STORE_MODE !== 'local' ||
+  !/^postgres:\/\/hoa:\w+@127\.0\.0\.1:55473\/hoa(_test)?$/.test(DATABASE_URL)
+)
+  throw Error('Local only')
+const db = new pg.Client({
+  host: '127.0.0.1',
+  port: 55473,
+  database: new URL(DATABASE_URL).pathname.slice(1),
+  user: 'postgres',
+  password: DB_ROOT,
+})
+await db.connect()
+const salt = randomBytes(16).toString('hex')
+await db.query('begin')
+await db.query(
+  'insert into users(name,email,hash,owner) values($1,$2,$3,true) on conflict ' +
+    (DATABASE_URL.endsWith('/hoa_test')
+      ? '(email) do update set hash=excluded.hash,last_factor=null where users.owner'
+      : 'do nothing'),
+  [
+    'Hardik',
+    OWNER_EMAIL,
+    's2.' +
+      salt +
+      '.' +
+      scryptSync(OWNER_PASSWORD, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 67108864 }).toString(
+        'hex',
+      ),
+  ],
+)
+const rows = [
+  [
+    'luffy',
+    'Monkey D. Luffy',
+    'One Piece',
+    3499,
+    12,
+    28,
+    'Gear Five in full flight. Loops of white cloud wind around the figure, carrying the movement from the base to Luffy’s grin.',
+  ],
+  [
+    'naruto',
+    'Naruto Uzumaki',
+    'Naruto Shippuden',
+    2699,
+    4,
+    22,
+    'A bright Rasengan balances the sweep of translucent fox fire around Naruto’s stance.',
+  ],
+  [
+    'gojo',
+    'Satoru Gojo',
+    'Jujutsu Kaisen',
+    3299,
+    8,
+    29,
+    'A raised hand and a quiet smile above a storm of violet cursed energy.',
+  ],
+  [
+    'goku',
+    'Son Goku',
+    'Dragon Ball Z',
+    2999,
+    9,
+    26,
+    'Torn orange fabric and a blazing aura capture the moment Goku powers up.',
+  ],
+  [
+    'itachi',
+    'Itachi Uchiha',
+    'Naruto Shippuden',
+    3999,
+    7,
+    32,
+    'Crows rise from crimson flames as Itachi forms a hand seal. Deep folds in the Akatsuki cloak frame the stillness at the centre of the scene.',
+  ],
+  [
+    'zoro',
+    'Roronoa Zoro',
+    'One Piece',
+    3799,
+    5,
+    25,
+    'Three blades carve a sweeping arc through a wave of emerald energy.',
+  ],
+  [
+    'levi',
+    'Levi Ackerman',
+    'Attack on Titan',
+    2499,
+    2,
+    21,
+    'Twin blades and a windblown Scout Regiment cape frame Levi’s low stance.',
+  ],
+  [
+    'kakashi',
+    'Kakashi Hatake',
+    'Naruto Shippuden',
+    2899,
+    10,
+    24,
+    'A flash of blue lightning traces Kakashi’s forward lunge.',
+  ],
+]
+for (const [id, name, series, price, stock, height, desc] of rows.reverse()) {
+  const added = await db.query(
+    'insert into products(id,name,series,price,stock,height,description,image,banner) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict do nothing',
+    [
+      id,
+      name,
+      series,
+      price * 100,
+      stock,
+      height,
+      desc,
+      '/art/' + id + '.webp',
+      ['itachi', 'gojo', 'luffy'].includes(id) ? '/art/' + id + '-wide.webp' : null,
+    ],
+  )
+  if (added.rowCount)
+    await db.query("insert into movements(product,amount,reason) values ($1,$2,'Opening stock')", [
+      id,
+      stock,
+    ])
+}
+await db.query(
+  "insert into coupons values ('SHELF10',10,200000,now()+interval '90 days',100) on conflict do nothing",
+)
+await db.query('commit')
+await db.end()

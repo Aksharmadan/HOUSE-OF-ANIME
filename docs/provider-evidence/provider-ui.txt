@@ -1,0 +1,6 @@
+
+> test:providers
+> tsx tests/provider-ui.ts
+
+PASS dismiss and resume same order, signed Razorpay HTTP webhook and duplicate, changed body rejected, Shiprocket HTTP probe and missing token rejected
+PASS Chrome mobile checkout with synthetic Shiprocket courier rate, intercepted Razorpay script, signed callback and server capture lookup. No provider network.

@@ -1,0 +1,17 @@
+
+> check:providers
+> node --env-file=.env.local --env-file=.local/providers.env --import tsx scripts/check.ts
+
+Configured Runtime secrets separated
+Configured Owner authenticator
+Missing or disabled Razorpay test configuration
+Missing or disabled Shiprocket read-only configuration
+Missing or disabled Restricted test email
+Local operations {
+  failed_jobs: 0,
+  overdue_jobs: 0,
+  exceptions: 0,
+  stale_holds: 0,
+  stock_mismatches: 0
+}
+Configuration only. Real payments and bookings are disabled.
