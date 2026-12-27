@@ -167,6 +167,49 @@ function Info({ story }: { story: boolean }) {
     </section>
   )
 }
+function useCatalogue(page: string, initial: Data) {
+  const [catalogue, setCatalogue] = useState<Pick<Data, 'products' | 'dropSkus'>>({
+    products: initial.products,
+    dropSkus: initial.dropSkus,
+  })
+  useEffect(() => {
+    if (page !== 'home' && page !== 'shop') return
+    let pending = false
+    const controller = new AbortController()
+    async function refresh() {
+      if (document.hidden || pending) return
+      pending = true
+      try {
+        const res = await fetch('/api/catalogue', {
+          cache: 'no-cache',
+          credentials: 'omit',
+          signal: controller.signal,
+        })
+        if (!res.ok) return
+        const next = await res.json()
+        setCatalogue((previous) =>
+          JSON.stringify(previous) === JSON.stringify(next) ? previous : next,
+        )
+      } catch {
+        // Keep the last good catalogue during a network interruption.
+      } finally {
+        pending = false
+      }
+    }
+    const timer = setInterval(refresh, 20000)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    window.addEventListener('online', refresh)
+    return () => {
+      controller.abort()
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [page])
+  return catalogue
+}
 export default function Store({
   data,
   page,
@@ -179,13 +222,16 @@ export default function Store({
   query: Record<string, string>
 }) {
   const [arrival, celebrate] = useState<{ p: Product; qty: number }>()
-  const [bag, setBag] = useState<Line[]>([]),
+  const [lines, setBag] = useState<Line[]>([]),
     [saved, setSaved] = useState(data.saved),
     [panel, open] = useState(''),
     [toast, setToast] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lock = useRef(false)
-  const { products, user } = data
+  const { user } = data
+  const { products, dropSkus } = useCatalogue(page, data)
+  // An open bag must never render a figure withdrawn by the owner.
+  const bag = lines.filter((line) => products.some((p) => p.id === line.id))
   function notice(s: string) {
     setToast(s)
     if (timer.current) clearTimeout(timer.current)
@@ -259,7 +305,9 @@ export default function Store({
   }
   const favs = products.filter((p) => saved.includes(p.id))
   return (
-    <StoreContext.Provider value={{ ...data, saved, bag, setQty, add, save, notice, open }}>
+    <StoreContext.Provider
+      value={{ ...data, products, dropSkus, saved, bag, setQty, add, save, notice, open }}
+    >
       {page === 'admin' ? (
         <Admin />
       ) : (

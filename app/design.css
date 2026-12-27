@@ -1152,6 +1152,36 @@ details[open] summary:after {
   background: #101114;
   min-height: 100dvh;
 }
+.listing-state {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.listing-state img {
+  border-radius: 5px;
+}
+.listing-state small {
+  display: block;
+  margin-top: 3px;
+}
+.listing-state a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  padding: 8px 0;
+}
+.listing-live {
+  color: #a2dfbb;
+}
+.listing-draft {
+  color: #ffc784;
+}
 .admin h1,
 .admin h2 {
   font: 730 30px/1.4 var(--sans);

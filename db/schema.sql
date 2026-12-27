@@ -12,6 +12,7 @@ create table if not exists products(
  id text primary key, name text not null, series text not null, description text not null, height int not null check(height>0),
  price int not null check(price>0), stock int not null check(stock>=0), image text not null, banner text, published boolean default true not null,
  created timestamptz not null default clock_timestamp());
+alter table products add column if not exists published_at timestamptz;
 create table if not exists coupons(
  code text primary key, percent int check(percent between 1 and 100) not null, minimum int not null, expires timestamptz not null, remaining int not null check(remaining>=0));
 create table if not exists orders(

@@ -100,9 +100,8 @@ async function run() {
       description: 'Synthetic inventory verification',
     }))
       await owner.locator('dialog [name="' + name + '"]').fill(value)
-    await owner.locator('[name=published]').check()
     await owner.locator('input[name=photo]').setInputFiles('public/art/kakashi.webp')
-    await Promise.all([owner.waitForEvent('load'), click(owner, 'Save figure')])
+    await Promise.all([owner.waitForEvent('load'), click(owner, 'Publish figure')])
     await guest.goto('/shop')
     const href = await guest
       .locator('article a')

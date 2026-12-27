@@ -54,6 +54,7 @@ export type Order = Quote & {
 }
 export type Data = {
   simpleOwnerLogin?: boolean
+  temporaryInventory?: boolean
   carrierRates: boolean
   exhibit?: Exhibit
   release?: ProductRelease

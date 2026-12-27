@@ -116,7 +116,8 @@ export const catalog = async (db: PoolClient, all = false) =>
       e.live->>'enabled'='true' and e.live->>'featureFilm'='true' as featured,
       e.live->>'enabled'='true' and e.live->>'model' is not null as "modelReady",
       case when e.live->>'enabled'='true' then e.live->>'video' end as film
-      from products p left join exhibits e on e.product=p.id left join reconstructions r on r.product=p.id where p.published or $1 order by p.created desc`,
+      from products p left join exhibits e on e.product=p.id left join reconstructions r on r.product=p.id
+      where p.published or $1 order by coalesce(p.published_at,p.created) desc,p.id`,
       [all],
     )
   ).rows
@@ -165,6 +166,8 @@ export async function read(token: string, page: string, id?: string): Promise<Da
       dropSkus,
       serverTime: page === 'drops' ? Date.now() : undefined,
       simpleOwnerLogin: page === 'admin' && simpleOwnerLogin(),
+      temporaryInventory:
+        admin && process.env.HOSTED_DEMO === '1' && process.env.STORE_MODE === 'local',
       carrierRates: process.env.SHIPPING_PROVIDER === 'shiprocket_readonly',
       user,
       products,

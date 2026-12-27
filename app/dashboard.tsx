@@ -16,12 +16,15 @@ import { Insights } from './insights'
 import { MediaStudio } from './media-studio'
 import { DropStudio } from './drops'
 import { Auth, History, OrderBody, Logout } from './commerce'
-import { type Product, type Order, money } from '../lib/types'
+import { type Product, type Order, money, link } from '../lib/types'
 function Edit({ p }: { p: Partial<Product> }) {
   const [busy, set] = useState(false),
     [error, fail] = useState('')
   async function update(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (busy) return
+    const action = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+    const published = action ? action.value === 'publish' : (p.published ?? true)
     set(true)
     const f = new FormData(e.currentTarget),
       file = f.get('photo') as File
@@ -44,11 +47,10 @@ function Edit({ p }: { p: Partial<Product> }) {
         price: Math.round(Number(f.get('price')) * 100),
         stock: Number(f.get('stock')),
         height: Number(f.get('height')),
-        published: f.has('published'),
+        published,
         upload,
       })
-      if (upload) location.assign('/admin?review=' + encodeURIComponent(saved.id))
-      else location.reload()
+      location.assign('/admin?review=' + encodeURIComponent(saved.id))
     } catch (e) {
       set(false)
       fail(message(e))
@@ -85,10 +87,6 @@ function Edit({ p }: { p: Partial<Product> }) {
           Height (cm)
           <input name="height" type="number" required min={1} max={500} defaultValue={p.height} />
         </label>
-        <label className="row">
-          <input type="checkbox" name="published" defaultChecked={p.published} />
-          Published
-        </label>
       </div>
       <label>
         Description
@@ -106,18 +104,26 @@ function Edit({ p }: { p: Partial<Product> }) {
         <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required={!p.id} />
       </label>
       <small>
-        PNG, JPEG or WebP · Up to 2 MB. A new photo queues a private 3D draft and replaces any
-        previous AI preview. Use a full-length photo against a plain background.
+        PNG, JPEG or WebP · Up to 2 MB. A new photo replaces your previous AI preview. You can
+        publish the photo while the 3D preview is queued.
       </small>
       {error && <div role="alert">{error}</div>}
-      <button className="primary" disabled={busy}>
-        Save figure
+      <small>
+        {p.published
+          ? 'Changes will be visible to everyone. Move to drafts to hide this figure.'
+          : 'Publish to show this figure in Shop all and New arrivals. Save a draft to keep it private.'}
+      </small>
+      <button className="primary" type="submit" value="publish" disabled={busy}>
+        {busy ? 'Saving…' : p.published ? 'Save changes' : 'Publish figure'}
+      </button>
+      <button className="outline" type="submit" value="draft" disabled={busy}>
+        {p.published ? 'Move to drafts' : 'Save as draft'}
       </button>
     </form>
   )
 }
 export function Admin() {
-  const { user, products: catalogue, orders, simpleOwnerLogin } = useShop()
+  const { user, products: catalogue, orders, simpleOwnerLogin, temporaryInventory } = useShop()
   const [statuses, record] = useState<Record<string, Product['generation']>>({})
   const products = catalogue.map((p) =>
     p.sculpt && statuses[p.sculpt] ? { ...p, generation: statuses[p.sculpt] } : p,
@@ -171,7 +177,10 @@ export function Admin() {
             <span>
               {p.name}
               <small>
-                {p.published ? p.series : 'Draft'}
+                <strong className={p.published ? 'listing-live' : 'listing-draft'}>
+                  {p.published ? 'Live' : 'Draft'}
+                </strong>
+                {' · ' + p.series}
                 {p.generation ? ' · 3D ' + p.generation : ''}
               </small>
             </span>
@@ -230,6 +239,12 @@ export function Admin() {
               <small>{page === 'Analytics' ? 'Simulator · India' : 'Simulator · All time'}</small>
             )}
           </div>
+          {page === 'Inventory' && temporaryInventory && (
+            <aside className="sandbox">
+              Temporary demo storage. New figures and edits will disappear when the server restarts.
+              Connect Neon to keep them.
+            </aside>
+          )}
           {page === 'Overview' ? (
             <>
               <div className="stats">
@@ -286,6 +301,26 @@ export function Admin() {
       </div>
       {item && (
         <Modal title={item.id ? 'Edit figure' : 'New figure'} close={() => edit(undefined)}>
+          {item.id && (
+            <div className="listing-state" role="status">
+              <img width="52" height="64" alt="" src={item.image} />
+              <div>
+                <strong>{item.name}</strong>
+                {item.published ? (
+                  <>
+                    <small className="listing-live">Live · Visible to everyone</small>
+                    <a href={link({ id: item.id })} target="_blank" rel="noopener">
+                      View in store <ArrowUpRight size={16} />
+                    </a>
+                  </>
+                ) : (
+                  <small className="listing-draft">
+                    Private draft · Choose Publish figure below to make it live.
+                  </small>
+                )}
+              </div>
+            </div>
+          )}
           {item.id && (
             <button
               type="button"

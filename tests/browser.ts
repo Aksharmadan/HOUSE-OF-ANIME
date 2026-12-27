@@ -260,8 +260,7 @@ async function main() {
     await fill(owner, 'height', '20')
     await fill(owner, 'description', 'A synthetic test figure')
     await owner.locator('input[type=file]').setInputFiles('public/art/gojo.webp')
-    await owner.getByLabel('Published').check()
-    await changed(owner, () => click(owner, 'Save figure'))
+    await changed(owner, () => click(owner, 'Publish figure'))
     await go(customer, '/shop?q=Studio%20Sample')
     await customer.getByText('Studio Sample', { exact: true }).first().waitFor()
     assert.ok(

@@ -42,7 +42,7 @@ function Hero({ list, squad, reset }: { list: Product[]; squad?: Draft; reset: (
   const { products } = useShop()
   const [index, select] = useState(0),
     [show, view] = useState(false)
-  const p = list[index],
+  const p = list[index] ?? list[0],
     step = (n: number) => select((index + n + list.length) % list.length)
   const swipe = useSwipe(step)
   const seal: Record<string, string> = { itachi: 'うちはイタチ', gojo: '五条悟', luffy: 'ルフィ' }

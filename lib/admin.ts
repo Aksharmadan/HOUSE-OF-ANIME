@@ -53,7 +53,12 @@ export async function edit(db: PoolClient, actor: string, input: unknown) {
   }
   if (!image) throw new Problem('Add an image.')
   await db.query(
-    'insert into products(id,name,series,height,price,stock,description,image,published) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict(id) do update set name=$2,series=$3,height=$4,price=$5,stock=$6,description=$7,image=$8,published=$9',
+    `insert into products(id,name,series,height,price,stock,description,image,published)
+     values($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     on conflict(id) do update set name=$2,series=$3,height=$4,price=$5,stock=$6,
+       description=$7,image=$8,published=$9,
+       published_at=case when excluded.published and not products.published
+                         then clock_timestamp() else products.published_at end`,
     [id, p.name, p.series, p.height, p.price, p.stock, p.description, image, p.published],
   )
   if (p.upload) {

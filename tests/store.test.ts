@@ -257,6 +257,18 @@ test('raster uploads re-encode, bad input rejected and stale stock detected', as
     (await read(t, 'home')).products.find((i) => i.id === id),
     undefined,
   )
+  await fixture()
+  await save({ id, previous: 1, revision: 1, published: true })
+  for (const viewer of ['', t]) {
+    for (const page of ['home', 'shop']) {
+      const newest = (await read(viewer, page)).products[0]
+      assert.equal(newest.id, id)
+      assert.match(newest.image, /^\/media\//)
+      assert.equal(newest.sculpt, null)
+    }
+  }
+  await save({ id, previous: 1, revision: 2, published: false })
+  assert.ok(!(await read('', 'shop')).products.some((item) => item.id === id))
 })
 test('concurrent final coupon credit is redeemed once and restocked after cancellation', async () => {
   const code = randomUUID().slice(0, 12).toUpperCase()
