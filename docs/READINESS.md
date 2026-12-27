@@ -4,6 +4,19 @@
 
 [Merchant setup](PROVIDERS.md) · [Local instructions](../README.md) · [Latest screenshots](provider-evidence/gallery.html) · [Original design audit and baseline](BASELINE.md)
 
+## Film, reconstruction and owner analytics review · 27 December 2026
+
+**Commercial release remains NO-GO.** These results apply to a local optimized build and a disposable PostgreSQL database. This feature pass did not publish a new build or enable merchant providers.
+
+- All 24 integration tests passed. Coverage includes concurrent view deduplication, owner-only metrics, cancellation and quantity accounting, image replacement, draft isolation and inventory competition. The optimized Next.js build and TypeScript checks passed. The npm production audit reported zero known advisories at the time of the run.
+- Chrome reviewed 39 screens at ten widths. The 78 automated accessibility scans in that run reported no violations. Separate checks covered phone and desktop reporting. Manual review remains necessary, particularly contrast against moving imagery. This is browser emulation, not certification on physical devices.
+- The eight concept products loaded as textured 3D models in Chrome. A separate browser journey uploaded a photo to a synthetic SKU, ran real CPU reconstruction, received 404 as a guest before approval, loaded the approved model on a mobile viewport and received 404 after removal. The generated model had AR disabled. The tests also exercised pause, resume, instant bag feedback, owner film publication, byte-range playback and reporting.
+- **P0 catalogue** remains open. Concept art and AI models are unsuitable as evidence of the exact goods. Check all media rights and match every listing, variant, dimension and price against physical stock. Thin effects, weapons, base details and rear surfaces can be wrong.
+- **P1 hosted operations** remain open. The worker is local only. Before offering photo reconstruction to a merchant, provision isolated inference compute, restrict database access to the queue, monitor stale jobs, bound total storage and test recovery. Validate the media pipeline against malformed files and untrusted uploads before broadening owner access. Review the anonymous view retention policy. Counts can be affected by bots, blocked storage and multi-tab use.
+- Payments and shipping are still simulated. The existing payment, identity, deployment and other business gates below remain in force.
+
+[Studio and analytics operating guide](STUDIO-OPERATIONS.md)
+
 ## Merchant verification follow-up
 
 The workspace configuration check found simulator mode enabled and empty Razorpay and Shiprocket account fields in the private provider settings. The check reported zero failed jobs, overdue jobs, payment exceptions, stale holds and stock discrepancies. Merchant API acceptance remains pending.

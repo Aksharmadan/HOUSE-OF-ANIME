@@ -1,5 +1,7 @@
 # House of Anime
 
+[Film, photo-to-3D worker and product analytics](docs/STUDIO-OPERATIONS.md) · [Collector features](docs/COLLECTOR-FEATURES.md) · [Commercial release gates](docs/READINESS.md)
+
 **Local sandbox only. Production decision is NO-GO.** The repository was empty when work began. This is a new implementation with synthetic records, a dedicated PostgreSQL container, concept visuals and local simulators by default. Razorpay test mode, Shiprocket read-only access and restricted Resend email are opt-in. No merchant account is connected.
 
 [Readiness report](docs/READINESS.md) · [Merchant setup](docs/PROVIDERS.md) · [Screenshot gallery](docs/provider-evidence/gallery.html) · [QA evidence](docs/provider-evidence) · [Artwork prompts](docs/ARTWORK.md)
@@ -21,7 +23,7 @@ Open [the exhibition](http://127.0.0.1:3410/). Use this exact origin because the
 - Search for Itachi, switch gallery views, inspect the image or add it to the bag. Guest wishlists and bags use this browser. Signed-in wishlists are in PostgreSQL. Sign in before purchasing to retain history on your account.
 - Use sample details only. An example is Aki Test, aki@example.test, 9000000000, 15 Sample Street, Meerut, Uttar Pradesh, 250001. The seed code SHELF10 discounts an eligible ₹2,000+ order by 10% until its local expiry or use limit. Shipping is ₹99 below ₹3,000 and included above that threshold, measured before discounts. These rules are examples.
 - Place a test order. Confirmation and tracking are available through the account menu. A guest can see purchases for the lifetime of that browser session, up to 12 hours. A verified account can recover matching guest purchases with a fresh code. In local mode the latest verification message is in `.local/mail/`. Only use synthetic details and test instruments.
-- Open [owner operations](http://127.0.0.1:3410/admin) in a separate private window. Read OWNER_EMAIL and OWNER_PASSWORD locally from `.local/provision.env`. Add OWNER_TOTP_SECRET from `.env.local` as a time-based authenticator entry, SHA-1, six digits, 30 seconds. Use each code once. There is no admin registration or public navigation link. Do not share these credentials.
+- Open [owner operations](http://127.0.0.1:3410/admin) in a separate private window. Read OWNER_EMAIL and OWNER_PASSWORD locally from `.local/provision.env`. Add OWNER_TOTP_SECRET from `.env.local` as a time-based authenticator entry, SHA-1, six digits, 30 seconds. Use each code once. The storefront links to owner sign-in. On the loopback demo, setting `LOCAL_OWNER_PASSWORD_ONLY=1` enables password-only owner login. Hosted setups use the authenticator. Do not share these credentials.
 - Inventory → New figure creates a draft unless Published is checked. Provide a JPEG, PNG or WebP under 2 MiB and 16 megapixels. Inventory adjustments are recorded. Orders → select an order → confirm each action. Paid orders can be packed, shipped and delivered. Cancellation before shipment and a confirmed return after delivery trigger full refunds in the selected test mode. Mark damaged items for quarantine to prevent restocking. Double-check the item physically before recording a return.
 - The collection shelf lists currently published figures from delivered orders. Historical receipts retain the order snapshot. The owner's net payment total includes shipping and excludes refunded orders.
 

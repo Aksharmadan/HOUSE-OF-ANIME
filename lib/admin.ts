@@ -4,6 +4,8 @@ import sharp from 'sharp'
 import type { PoolClient } from 'pg'
 import { Problem } from './db'
 export async function edit(db: PoolClient, actor: string, input: unknown) {
+  if (!(await db.query('select is_owner() as allowed')).rows[0].allowed)
+    throw new Problem('Owner access required.', 403)
   const p = z
     .object({
       id: z
@@ -54,6 +56,15 @@ export async function edit(db: PoolClient, actor: string, input: unknown) {
     'insert into products(id,name,series,height,price,stock,description,image,published) values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict(id) do update set name=$2,series=$3,height=$4,price=$5,stock=$6,description=$7,image=$8,published=$9',
     [id, p.name, p.series, p.height, p.price, p.stock, p.description, image, p.published],
   )
+  if (p.upload) {
+    await db.query(
+      `insert into reconstructions(product,source) values($1,$2)
+      on conflict(product) do update set source=excluded.source,id=excluded.id,state='queued',due=now(),attempts=0,lease=null,content=null`,
+      [id, image.slice(7)],
+    )
+    if (old)
+      await db.query('update products set banner=null where id=$1 and banner is not null', [id])
+  }
   const delta = p.stock - (old?.stock || 0)
   if (delta)
     await db.query(

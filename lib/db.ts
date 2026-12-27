@@ -1,5 +1,7 @@
 import { Pool, type PoolClient } from 'pg'
 import { createHash } from 'node:crypto'
+import { loadCollection } from './collection'
+import { drops, productRelease } from './drops'
 import type { Data, User, Product } from './types'
 export class Problem extends Error {
   constructor(
@@ -31,6 +33,15 @@ export function local() {
     !/^postgres:\/\/hoa:\w+@127\.0\.0\.1:55473\/hoa(_test)?$/.test(process.env.DATABASE_URL || '')
   )
     throw new Problem('Store is offline', 503)
+}
+export function simpleOwnerLogin() {
+  return (
+    process.env.LOCAL_OWNER_PASSWORD_ONLY === '1' &&
+    process.env.STORE_MODE === 'local' &&
+    process.env.HOSTED_DEMO !== '1' &&
+    process.env.STORE_ORIGIN === 'http://127.0.0.1:3410' &&
+    /^postgres:\/\/hoa:\w+@127\.0\.0\.1:55473\/hoa$/.test(process.env.DATABASE_URL || '')
+  )
 }
 export const digest = (t: string) => createHash('sha256').update(t).digest('hex')
 export async function tx<T>(job: (db: PoolClient) => Promise<T>) {
@@ -89,11 +100,19 @@ export async function identify(db: PoolClient, token: string) {
 export const catalog = async (db: PoolClient, all = false) =>
   (
     await db.query<Product>(
-      'select id,name,series,height,price,stock,image,banner,description,published,revision from products where published or $1 order by created desc',
+      `select p.id,p.name,p.series,p.height,p.price,p.stock,p.image,p.banner,p.description,p.published,p.revision,
+      case when r.state='published' or $1 then r.id end as sculpt,
+      case when $1 then r.state end as generation,
+      case when e.live->>'enabled'='true' then e.live->'tags' end as tags,
+      case when e.live->>'enabled'='true' then e.live->>'accent' end as accent,
+      e.live->>'enabled'='true' and e.live->>'featureFilm'='true' as featured,
+      e.live->>'enabled'='true' and e.live->>'model' is not null as "modelReady",
+      case when e.live->>'enabled'='true' then e.live->>'video' end as film
+      from products p left join exhibits e on e.product=p.id left join reconstructions r on r.product=p.id where p.published or $1 order by p.created desc`,
       [all],
     )
   ).rows
-export async function read(token: string, page: string): Promise<Data> {
+export async function read(token: string, page: string, id?: string): Promise<Data> {
   return tx(async (db) => {
     const { user, actor } = await identify(db, token)
     const admin = !!user?.owner && page === 'admin'
@@ -110,7 +129,34 @@ export async function read(token: string, page: string): Promise<Data> {
             )
           ).rows
         : []
+    const figure = page === 'figure' ? products.find((p) => p.id === id) : undefined
+    const exhibit = figure
+      ? (
+          await db.query("select live from exhibits where product=$1 and live->>'enabled'='true'", [
+            figure.id,
+          ])
+        ).rows[0]?.live
+      : undefined
+    const releases =
+      ['drops', 'admin', 'account'].includes(page) &&
+      (page !== 'admin' || admin) &&
+      (page !== 'account' || !!user)
+        ? await drops(db, actor, admin, page === 'drops' ? id : undefined)
+        : undefined
+    const collection =
+      page === 'account' && user && actor ? await loadCollection(db, actor) : undefined
+    const release = figure ? await productRelease(db, figure.id, figure.stock) : undefined
+    const dropSkus = ['home', 'shop', 'wishlist', 'account', 'figure', 'drops'].includes(page)
+      ? (await db.query('select product from drop_products')).rows.map((r) => r.product as string)
+      : []
     return {
+      exhibit,
+      release,
+      drops: releases,
+      collection,
+      dropSkus,
+      serverTime: page === 'drops' ? Date.now() : undefined,
+      simpleOwnerLogin: page === 'admin' && simpleOwnerLogin(),
       carrierRates: process.env.SHIPPING_PROVIDER === 'shiprocket_readonly',
       user,
       products,

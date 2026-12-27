@@ -1,6 +1,6 @@
 import { Problem } from './db'
 import { ZodError } from 'zod'
-export async function body(req: Request, max = 32768) {
+export async function binaryBody(req: Request, max: number) {
   const reader = req.body?.getReader()
   if (!reader) throw new Problem('Missing request')
   const chunks: Uint8Array[] = []
@@ -15,7 +15,10 @@ export async function body(req: Request, max = 32768) {
     }
     chunks.push(part.value)
   }
-  return Buffer.concat(chunks).toString()
+  return Buffer.concat(chunks, bytes)
+}
+export async function body(req: Request, max = 32768) {
+  return (await binaryBody(req, max)).toString()
 }
 export function failure(e: unknown) {
   if (e instanceof Problem) return Response.json({ error: e.message }, { status: e.status })

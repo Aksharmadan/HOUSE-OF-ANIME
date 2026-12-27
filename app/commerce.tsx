@@ -1,4 +1,5 @@
 'use client'
+import { Collector } from './collector'
 import { clear, complete } from './payment'
 import { useEffect, useState, useRef, type FormEvent } from 'react'
 import {
@@ -82,6 +83,9 @@ function Summary({ q }: { q: Quote }) {
             <span>
               {p.name}
               <small>Qty {p.qty}</small>
+              {p.preorder && (
+                <small>Preorder · Expected dispatch {date(p.preorder.dispatch)}</small>
+              )}
             </span>
             <b>{money(p.price * p.qty)}</b>
           </div>
@@ -115,6 +119,7 @@ export function Checkout() {
     [code, promo] = useState(''),
     [working, submit] = useState(false)
   const lock = useRef(false)
+  const [preorderConsent, acceptPreorder] = useState(false)
   const [pin, setPin] = useState(''),
     [carrier, needPin] = useState(false)
   async function refresh(value: string) {
@@ -130,6 +135,7 @@ export function Checkout() {
         return
       }
       set(q)
+      acceptPreorder(false)
       promo(q.coupon || '')
     } catch (e) {
       fail(message(e))
@@ -159,6 +165,7 @@ export function Checkout() {
         expected: quote.total,
         code: quote.coupon || '',
         request: stored,
+        ...(preorderConsent && { acceptPreorder: true }),
       })
       localStorage.setItem('hoa-original', originalBag)
       localStorage.setItem('hoa-pending', result.id)
@@ -331,7 +338,40 @@ export function Checkout() {
                 {error} <a href="/account">Check orders</a>
               </div>
             )}
-            <button form="address" className="primary" disabled={busy || !quote || working}>
+            {quote?.requiresPreorderConsent && (
+              <div className="box stack">
+                <strong>Preorder terms</strong>
+                {quote.items.flatMap((i) =>
+                  i.preorder
+                    ? [
+                        <p key={i.id}>
+                          {i.name} · Expected dispatch {date(i.preorder.dispatch)}.{' '}
+                          {i.preorder.terms}
+                        </p>,
+                      ]
+                    : [],
+                )}
+                <p>
+                  The full order total is collected at checkout. This store currently simulates
+                  payment.
+                </p>
+                <label className="row">
+                  <input
+                    type="checkbox"
+                    checked={preorderConsent}
+                    onChange={(e) => acceptPreorder(e.target.checked)}
+                  />{' '}
+                  I accept the preorder terms.
+                </label>
+              </div>
+            )}
+            <button
+              form="address"
+              className="primary"
+              disabled={
+                busy || !quote || working || (!!quote.requiresPreorderConsent && !preorderConsent)
+              }
+            >
               <LockKeyhole size={17} />
               {working
                 ? 'Placing order…'
@@ -345,7 +385,13 @@ export function Checkout() {
     </section>
   )
 }
-export function Auth({ owner = false }: { owner?: boolean }) {
+export function Auth({
+  owner = false,
+  simpleOwnerLogin = false,
+}: {
+  owner?: boolean
+  simpleOwnerLogin?: boolean
+}) {
   const [recover, recovery] = useState(false),
     [sent, sentCode] = useState(false)
   const [newUser, register] = useState(false),
@@ -402,7 +448,13 @@ export function Auth({ owner = false }: { owner?: boolean }) {
           )}
           <label>
             Email
-            <input type="email" name="email" autoComplete="email" required />
+            <input
+              type="email"
+              name="email"
+              autoComplete="email"
+              defaultValue={owner && simpleOwnerLogin ? 'owner@example.test' : undefined}
+              required
+            />
           </label>
           <label>
             {recover ? 'New password' : 'Password'}
@@ -415,7 +467,7 @@ export function Auth({ owner = false }: { owner?: boolean }) {
               required
             />
           </label>
-          {owner && (
+          {owner && !simpleOwnerLogin && (
             <label>
               Authenticator code
               <input
@@ -567,9 +619,8 @@ export function History({ orders, admin }: { orders: Order[]; admin?: (o: Order)
   )
 }
 export function Account() {
-  const { user, orders, products, saved } = useShop()
-  const owned = orders.filter((o) => o.status === 'Delivered').flatMap((o) => o.items)
-  const collection = products.filter((p) => owned.some((i) => i.id === p.id))
+  const { user, orders, products, saved, collection } = useShop()
+  const owned = collection?.figures ?? []
   return (
     <>
       {user ? (
@@ -590,12 +641,7 @@ export function Account() {
             </div>
             <Logout />
           </div>
-          <h2>My collection</h2>
-          {collection.length ? (
-            <Grid items={collection} />
-          ) : (
-            <p>Your shelf fills up as your figures arrive.</p>
-          )}
+          {collection && <Collector data={collection} />}
           <section className="box stack">
             <h2>Order history</h2>
             <History orders={orders} />

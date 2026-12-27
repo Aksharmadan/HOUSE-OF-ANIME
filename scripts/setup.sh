@@ -14,5 +14,5 @@ fi
 until docker exec hoa-exhibition-db pg_isready -h 127.0.0.1 -U postgres >/dev/null; do sleep 1; done
 password=${DATABASE_URL#postgres://hoa:}
 password=${password%%@*}
-{ sed '/^commit;/d' db/schema.sql; cat db/providers.sql; echo "commit;"; } | docker exec -i hoa-exhibition-db psql -v ON_ERROR_STOP=1 -U postgres -d hoa -v pass="$password" -v jobpass="$JOBS_PASSWORD"
+{ sed '/^commit;/d' db/schema.sql; cat db/providers.sql db/collection.sql; echo "commit;"; } | docker exec -i hoa-exhibition-db psql -v ON_ERROR_STOP=1 -U postgres -d hoa -v pass="$password" -v jobpass="$JOBS_PASSWORD"
 node --env-file=.env.local --env-file=.local/provision.env scripts/seed.mjs

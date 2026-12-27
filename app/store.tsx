@@ -11,10 +11,14 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { type Data, type Line, type Product, link, money, social } from '../lib/types'
+import { BagArrival } from './cinema'
 import { Home, Series, Catalog, Figure } from './showroom'
 import { StoreContext, Grid, Empty, Modal, Brand, api, message, useShop } from './ui'
 import { Bag, Checkout, Account, Orders } from './commerce'
+import { DropsPage } from './drops'
 import { Admin } from './dashboard'
+import dynamic from 'next/dynamic'
+const SquadStudio = dynamic(() => import('./squad-studio'))
 function Nav() {
   const { bag, saved, open, products } = useShop()
   const [panel, show] = useState(''),
@@ -29,8 +33,14 @@ function Nav() {
       <button onClick={() => show('Anime series')}>
         Anime series <ChevronDown size={14} />
       </button>
+      <a href="/drops">Collector Drops</a>
       <a href="/#arrivals">New arrivals</a>
-      <a href="/about">Our story</a>
+      {products.length >= 3 && (
+        <a className="studio-link" href="/studio">
+          Squad Studio
+        </a>
+      )}
+      <a href="/admin">Owner sign in</a>
     </>
   )
   return (
@@ -144,8 +154,10 @@ function Info({ story }: { story: boolean }) {
           </p>
           <h2>Privacy</h2>
           <p>
-            Test contact details and purchases are stored in the local store database. The shopping
-            bag is saved in this browser. Sign out on shared devices and remove items from your bag.
+            Anonymous product view counts are grouped by day. This tab uses a short-lived,
+            per-product receipt to avoid duplicate views. Test contact details and purchases are
+            stored in the local store database. The shopping bag is saved in this browser. Sign out
+            on shared devices and remove items from your bag.
           </p>
         </>
       )}
@@ -166,6 +178,7 @@ export default function Store({
   id?: string
   query: Record<string, string>
 }) {
+  const [arrival, celebrate] = useState<{ p: Product; qty: number }>()
   const [bag, setBag] = useState<Line[]>([]),
     [saved, setSaved] = useState(data.saved),
     [panel, open] = useState(''),
@@ -223,7 +236,10 @@ export default function Store({
     }
     if (!setQty(p.id, qty)) return
     if (buy) location.assign('/checkout')
-    else open('Shopping bag')
+    else {
+      celebrate({ p, qty: count })
+      open('Shopping bag')
+    }
   }
   async function save(id: string) {
     if (lock.current) return
@@ -255,8 +271,12 @@ export default function Store({
           <main id="content">
             {page === 'home' ? (
               <Home />
+            ) : page === 'studio' ? (
+              <SquadStudio />
             ) : page === 'shop' ? (
               <Catalog query={query} />
+            ) : page === 'drops' ? (
+              <DropsPage id={id} />
             ) : page === 'figure' ? (
               <Figure p={products.find((p) => p.id === id)!} />
             ) : page === 'wishlist' ? (
@@ -292,12 +312,20 @@ export default function Store({
               <a href="/shop">Shop all</a>
               <a href="/about">Our story</a>
               <a href="/help">Shipping & support</a>
+              <a href="/admin">Owner sign in</a>
               <a href={social}>Instagram ↗</a>
             </div>
             <small>India · INR · Store preview</small>
           </footer>
           {panel && (
-            <Modal title={panel} close={() => open('')}>
+            <Modal
+              title={panel}
+              close={() => {
+                open('')
+                celebrate(undefined)
+              }}
+            >
+              {arrival && bag.some((l) => l.id === arrival.p.id) && <BagArrival {...arrival} />}
               <Bag drawer />
             </Modal>
           )}

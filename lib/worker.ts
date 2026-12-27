@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { workerTx } from './db'
 import { mail } from './mail'
 import { locked, cleanup } from './orders'
+import { notifyDrops } from './drop-notifications'
 import { processPayment } from './razorpay'
 async function runOne() {
   const lease = randomUUID()
@@ -55,7 +56,8 @@ export async function tick(max = 25) {
   const released = await workerTx(cleanup)
   let jobs = 0
   while (jobs < max && (await runOne())) jobs++
-  return { released, jobs }
+  const dropNotices = await notifyDrops()
+  return { released, jobs, dropNotices }
 }
 export async function health() {
   return workerTx(

@@ -243,7 +243,12 @@ test('raster uploads re-encode, bad input rejected and stale stock detected', as
   const file = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'red' } })
     .png()
     .toBuffer()
-  const save = (extra: object) => as(t, (db, a) => edit(db, a, { ...p, ...extra }))
+  await assert.rejects(
+    as(t, (db, a) => edit(db, a, { ...p, upload: file.toString('base64') })),
+    /Owner access/,
+  )
+  const owner = await ownerScope()
+  const save = (extra: object) => as(owner, (db, a) => edit(db, a, { ...p, ...extra }))
   await assert.rejects(save({ upload: Buffer.from('invalid').toString('base64') }), /valid/)
   await assert.rejects(save({ price: -1 }))
   const { id } = await save({ upload: file.toString('base64') })
@@ -607,4 +612,336 @@ test('stock ledger discrepancy is detected without rewriting inventory', async (
   assert.equal(await units(id), 1)
   await root.query('update products set stock=2 where id=$1', [id])
   assert.equal((await health()).stock_mismatches, before)
+})
+
+import { loadCollection, updateCollection } from '../lib/collection'
+import { notifyDrops } from '../lib/drop-notifications'
+import { saveDrop, setInvite, waitlist } from '../lib/drops'
+import { prepareAsset, saveExhibit } from '../lib/exhibits'
+import { digest } from '../lib/db'
+import { readFile } from 'node:fs/promises'
+
+async function collector() {
+  const credentials = {
+    name: 'Feature QA',
+    email: randomUUID() + '@example.test',
+    password: randomUUID(),
+  }
+  await challenge({ email: credentials.email, purpose: 'register' })
+  const token = await tx((db) =>
+    authenticate(db, '', { ...credentials, code: inbox(credentials.email) }, true, false),
+  )
+  return { ...credentials, token }
+}
+async function ownerScope() {
+  const {
+    rows: [owner],
+  } = await root.query('select id from users where owner limit 1')
+  return tx((db) => session(db, '', owner.id, true))
+}
+test('exhibit snapshots keep drafts private, validate product media ownership and publish atomically', async () => {
+  const id = await fixture(),
+    other = await fixture(),
+    owner = await ownerScope()
+  await assert.rejects(prepareAsset('glb', Buffer.from('fake GLB')), /binary glTF/)
+  await assert.rejects(prepareAsset('usdz', Buffer.from('fake USDZ')), /USDZ/)
+  const png = await sharp({ create: { width: 16, height: 16, channels: 3, background: '#634753' } })
+    .png()
+    .toBuffer()
+  const bytes = await prepareAsset('photo', png)
+  const asset = await as(
+    owner,
+    async (db) =>
+      (
+        await db.query(
+          "insert into exhibit_media(product,kind,content) values($1,'photo',$2) returning id",
+          [id, bytes],
+        )
+      ).rows[0].id,
+  )
+  const exhibit = {
+    enabled: true,
+    accent: '#ff622e',
+    lettering: '',
+    hero: asset,
+    photos: [],
+    frames: [],
+    chapters: [],
+    hotspots: [],
+    measurements: { material: 'Test resin' },
+    orbit: [30, 70],
+    orientation: [0, 0, 0],
+    scale: 1,
+    studio: 'neutral',
+    ar: false,
+    placement: 'floor',
+    nativeScaleVerified: false,
+  }
+  await assert.rejects(
+    as(owner, (db) => saveExhibit(db, { product: other, revision: 0, publish: false, exhibit })),
+    /another product/,
+  )
+  await as(owner, (db) => saveExhibit(db, { product: id, revision: 0, publish: false, exhibit }))
+  assert.equal((await read('', 'figure', id)).exhibit, undefined)
+  assert.equal(
+    (await tx((db) => db.query('select id from exhibit_media where id=$1', [asset]))).rowCount,
+    0,
+  )
+  await as(owner, (db) => saveExhibit(db, { product: id, revision: 1, publish: true, exhibit }))
+  await as(owner, (db) =>
+    saveExhibit(db, {
+      product: id,
+      revision: 2,
+      publish: false,
+      exhibit: { ...exhibit, measurements: { material: 'New draft' } },
+    }),
+  )
+  assert.equal((await read('', 'figure', id)).exhibit?.measurements.material, 'Test resin')
+  assert.equal(
+    (await tx((db) => db.query('select id from exhibit_media where id=$1', [asset]))).rowCount,
+    1,
+  )
+  await assert.rejects(
+    as(owner, (db) => saveExhibit(db, { product: id, revision: 2, publish: true, exhibit })),
+    /changed/,
+  )
+  await as(owner, (db) =>
+    saveExhibit(db, {
+      product: id,
+      revision: 3,
+      publish: true,
+      exhibit: { ...exhibit, enabled: false },
+    }),
+  )
+  assert.equal((await read('', 'figure', id)).exhibit, undefined)
+  assert.equal(
+    (await tx((db) => db.query('select id from exhibit_media where id=$1', [asset]))).rowCount,
+    0,
+  )
+})
+test('collection preserves archived purchases, isolates notes and revokes public links and returned items', async () => {
+  const customer = await collector(),
+    stranger = await collector(),
+    owner = await ownerScope()
+  const product = await fixture(3)
+  const first = await as(customer.token, (db, a) => purchase(db, a, cart(product)))
+  const second = await as(customer.token, (db, a) => purchase(db, a, cart(product)))
+  const advance = async (id: string, status: string) =>
+    as(owner, (db, a) => transition(db, a, true, { id, status }))
+  for (const order of [first, second])
+    for (const status of ['Packed', 'Shipped', 'Delivered']) await advance(order.id, status)
+  await root.query('update products set published=false where id=$1', [product])
+  const older = await as(customer.token, (db, a) => loadCollection(db, a))
+  assert.equal(older.figures.length, 1)
+  assert.equal(older.figures[0].qty, 2)
+  assert.equal(older.figures[0].archived, true)
+  await assert.rejects(
+    as(stranger.token, (db, a) =>
+      updateCollection(db, a, { kind: 'note', product, note: 'other', favorite: true }),
+    ),
+    /unavailable/,
+  )
+  await as(customer.token, (db, a) =>
+    updateCollection(db, a, { kind: 'note', product, note: 'private-note', favorite: true }),
+  )
+  const { shareKey } = (await as(customer.token, (db, a) =>
+    updateCollection(db, a, { kind: 'share', enable: true }),
+  )) as { shareKey: string }
+  const shared = (await tx((db) => db.query('select * from shared_shelf($1)', [shareKey]))).rows[0]
+  assert.equal(shared.figures.length, 1)
+  assert.deepEqual(Object.keys(shared.figures[0]).sort(), ['image', 'name', 'series'])
+  assert.ok(!JSON.stringify(shared).includes('private-note'))
+  await advance(first.id, 'Returned')
+  assert.equal((await as(customer.token, (db, a) => loadCollection(db, a))).figures[0].qty, 1)
+  await as(customer.token, (db, a) => updateCollection(db, a, { kind: 'share', enable: false }))
+  assert.equal(
+    (await tx((db) => db.query('select * from shared_shelf($1)', [shareKey]))).rowCount,
+    0,
+  )
+})
+const releaseDate = (milliseconds: number) => new Date(Date.now() + milliseconds).toISOString()
+function launch(
+  id: string,
+  products: { id: string; edition: number; cap: number }[],
+  offset: number,
+) {
+  return {
+    id,
+    title: 'Test release ' + id,
+    story: 'A scheduled release used only for QA.',
+    starts: releaseDate(offset),
+    state: 'published',
+    access: 'invite',
+    products,
+  }
+}
+test('drops reject early unauthorised orders, enforce atomic last units and record deduplicated reminders', async () => {
+  const owner = await ownerScope(),
+    invited = await collector(),
+    other = await collector()
+  const id = randomUUID(),
+    sku = await fixture(3)
+  const cfg = {
+    ...launch(id, [{ id: sku, edition: 2, cap: 1 }], 3600000),
+    early: releaseDate(-60000),
+  }
+  await as(owner, (db) => saveDrop(db, cfg))
+  await as(owner, (db) => setInvite(db, { id, email: invited.email, remove: false }))
+  await assert.rejects(
+    as(other.token, (db, a) => purchase(db, a, cart(sku))),
+    /unavailable/,
+  )
+  const early = await as(invited.token, (db, a) => purchase(db, a, cart(sku)))
+  await assert.rejects(
+    as(invited.token, (db, a) => purchase(db, a, cart(sku))),
+    /limit/,
+  )
+  const publicConfig = { ...cfg, starts: releaseDate(-1000), early: undefined }
+  await as(owner, (db) => saveDrop(db, publicConfig))
+  for (let i = 0; i < 2; i++)
+    await as(other.token, (db, a) =>
+      waitlist(db, a, { id, join: true, reminders: true, restock: false }),
+    )
+  assert.equal(
+    (await root.query('select count(*)::int as n from drop_waitlist where drop_id=$1', [id]))
+      .rows[0].n,
+    1,
+  )
+  assert.equal(await notifyDrops(), 1)
+  const mailbox =
+    '.local/test-mail/' + digest(other.email + ':Release opened · ' + cfg.title) + '.txt'
+  assert.match(await readFile(mailbox, 'utf8'), new RegExp('/drops/' + id))
+  assert.equal(await notifyDrops(), 0)
+  const third = await collector()
+  const attempts = await Promise.allSettled(
+    [other, third].map((c) => as(c.token, (db, a) => purchase(db, a, cart(sku)))),
+  )
+  assert.equal(attempts.filter((x) => x.status === 'fulfilled').length, 1)
+  assert.equal(await units(sku), 1)
+  assert.equal((await read('', 'drops', id)).drops?.[0].products[0].available, 0)
+  await as(owner, (db) =>
+    saveDrop(db, { ...publicConfig, starts: releaseDate(-120000), ends: releaseDate(-60000) }),
+  )
+  assert.equal((await read(other.token, 'figure', sku)).release?.state, 'closed')
+  await as(owner, (db) => saveDrop(db, { ...publicConfig, state: 'postponed' }))
+  await assert.rejects(
+    as(other.token, (db, a) => purchase(db, a, cart(sku))),
+    /unavailable/,
+  )
+  const snapshot = (await root.query('select items from orders where id=$1', [early.id])).rows[0]
+    .items[0]
+  assert.equal(snapshot.drop, id)
+  assert.equal(snapshot.series, 'QA')
+})
+test('preorders require consent, reserve separate units and block early dispatch', async () => {
+  const owner = await ownerScope(),
+    customer = await collector(),
+    sku = await fixture(0)
+  const cfg = {
+    ...launch(randomUUID(), [{ id: sku, edition: 1, cap: 1 }], -1000),
+    dispatch: releaseDate(86400000),
+    terms: 'Full payment. Cancel before dispatch.',
+  }
+  await as(owner, (db) => saveDrop(db, cfg))
+  await assert.rejects(
+    as(customer.token, (db, a) => purchase(db, a, cart(sku))),
+    /accept the preorder terms/i,
+  )
+  const order = await as(customer.token, (db, a) =>
+    purchase(db, a, { ...cart(sku), acceptPreorder: true }),
+  )
+  assert.equal(await units(sku), 0)
+  await as(owner, (db, a) => transition(db, a, true, { id: order.id, status: 'Packed' }))
+  await assert.rejects(
+    as(owner, (db, a) => transition(db, a, true, { id: order.id, status: 'Shipped' })),
+    /dispatch date/,
+  )
+  await as(customer.token, (db, a) =>
+    transition(db, a, false, { id: order.id, status: 'Cancelled' }),
+  )
+  assert.equal(await units(sku), 0)
+  await as(customer.token, (db, a) => purchase(db, a, { ...cart(sku), acceptPreorder: true }))
+})
+
+import { countView, insights } from '../lib/insights'
+test('owner analytics deduplicate concurrent views, distinguish paid orders from units, and remove cancellations', async () => {
+  const id = await fixture(5),
+    owner = await ownerScope(),
+    buyer = await person(),
+    ticket = randomUUID()
+  await Promise.all(Array.from({ length: 6 }, () => tx((db) => countView(db, { id, ticket }))))
+  await as(owner, (db) => countView(db, { id, ticket: randomUUID() }))
+  await as(buyer, (db) => countView(db, { id, ticket: randomUUID() }))
+  assert.equal((await as(buyer, (db) => db.query('select * from figure_views'))).rowCount, 0)
+  await assert.rejects(
+    as(buyer, (db) => insights(db, 7)),
+    /Owner access/,
+  )
+  const order = await as(buyer, (db, a) =>
+    purchase(db, a, { ...cart(id, 400000), lines: [{ id, qty: 2 }] }),
+  )
+  const report = async (days: number) =>
+    (await as(owner, (db) => insights(db, days))).rows.find((r: { id: string }) => r.id === id)
+  assert.deepEqual(await report(7), { id, views: 2, orders: 1, units: 2 })
+  const range = await as(owner, (db) => insights(db, 7))
+  assert.equal(range.trend.length, 7)
+  assert.equal(
+    range.trend.reduce((sum: number, r: { orders: number }) => sum + r.orders, 0),
+    range.total,
+  )
+  const today = range.trend.at(-1)
+  assert.equal(today.views, 2)
+  await as(owner, (db, a) => transition(db, a, true, { id: order.id, status: 'Cancelled' }))
+  assert.deepEqual(await report(0), { id, views: 2, orders: 0, units: 0 })
+  const all = await as(owner, (db) => insights(db, 0))
+  assert.equal(all.trend.length, 90)
+  assert.equal(all.trend.at(-1).units, today.units - 2)
+  assert.equal(all.trend.at(-1).orders, today.orders - 1)
+  await root.query('update figure_views set day=day-10 where product=$1', [id])
+  assert.equal((await report(7)).views, 0)
+  assert.equal((await report(30)).views, 2)
+})
+test('owner image uploads enqueue private 3D jobs and a replacement invalidates approved geometry', async () => {
+  const owner = await ownerScope()
+  const upload = (
+    await sharp({ create: { width: 100, height: 100, channels: 3, background: '#bb3634' } })
+      .png()
+      .toBuffer()
+  ).toString('base64')
+  const payload = {
+    name: 'Studio fixture',
+    series: 'Test',
+    stock: 7,
+    price: 200000,
+    height: 25,
+    published: true,
+    description: 'A test fixture',
+    upload,
+  }
+  const { id } = await as(owner, (db, a) => edit(db, a, payload))
+  const status = async () =>
+    (
+      await as(owner, (db) =>
+        db.query('select id,state from reconstructions where product=$1', [id]),
+      )
+    ).rows[0]
+  const before = await status()
+  assert.equal(before.state, 'queued')
+  const publicSculpt = async () =>
+    (await read('', 'shop')).products.find((p) => p.id === id)?.sculpt
+  assert.equal(await publicSculpt(), null)
+  await workerTx((db) =>
+    db.query("update reconstructions set state='review', content=$1 where product=$2", [
+      Buffer.from('fixture'),
+      id,
+    ]),
+  )
+  assert.equal(await publicSculpt(), null)
+  await as(owner, (db) =>
+    db.query("update reconstructions set state='published' where product=$1", [id]),
+  )
+  assert.equal(await publicSculpt(), before.id)
+  await as(owner, (db, a) => edit(db, a, { ...payload, id, revision: 1, previous: 7 }))
+  assert.notEqual((await status()).id, before.id)
+  assert.equal(await publicSculpt(), null)
 })

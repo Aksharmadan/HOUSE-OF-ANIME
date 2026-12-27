@@ -1,6 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
-import { ArrowRight, Heart, Minus, Plus, X } from 'lucide-react'
+import { generatedSource } from '../lib/geometry'
+import { Box, ArrowRight, Heart, Minus, Plus, X } from 'lucide-react'
 import { type Product, type Data, type Line, link, money } from '../lib/types'
 export async function api(action: string, values: object = {}) {
   const r = await fetch('/api/store', {
@@ -45,11 +46,13 @@ export function Modal({
   children,
   close,
   wide = false,
+  studio = false,
 }: {
   title: string
   children: ReactNode
   close: () => void
   wide?: boolean
+  studio?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -61,7 +64,7 @@ export function Modal({
     <dialog
       ref={ref}
       aria-label={title}
-      className={wide ? 'viewer' : ''}
+      className={studio ? 'viewer studio-dialog' : wide ? 'viewer' : ''}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close()
@@ -94,7 +97,7 @@ export function Save({ p }: { p: Product }) {
   )
 }
 export function Grid({ items }: { items: Product[] }) {
-  const { add } = useShop()
+  const { add, dropSkus } = useShop()
   return (
     <div className="grid">
       {items.map((p) => (
@@ -110,8 +113,18 @@ export function Grid({ items }: { items: Product[] }) {
               {!p.stock && <small> · Sold out</small>}
             </div>
           </a>
+          {(p.modelReady || generatedSource(p)) && (
+            <a
+              className="three-shortcut"
+              href={link(p) + '#3d'}
+              aria-label={'View ' + p.name + ' in 3D'}
+            >
+              <Box size={15} />
+              3D
+            </a>
+          )}
           <Save p={p} />
-          {!!p.stock && (
+          {!!p.stock && !dropSkus?.includes(p.id) && (
             <button
               className="plus"
               aria-label={'Add ' + p.name + ' to bag'}

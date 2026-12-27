@@ -1,7 +1,9 @@
 'use client'
-import { useState, type FormEvent } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import {
+  ChartNoAxesColumn,
   LayoutDashboard,
+  CalendarClock,
   Package,
   ShoppingBag,
   Plus,
@@ -9,6 +11,10 @@ import {
   ArrowUpRight,
 } from 'lucide-react'
 import { api, message, Modal, Brand, useShop } from './ui'
+import { ReviewSculpt } from './sculpt'
+import { Insights } from './insights'
+import { MediaStudio } from './media-studio'
+import { DropStudio } from './drops'
 import { Auth, History, OrderBody, Logout } from './commerce'
 import { type Product, type Order, money } from '../lib/types'
 function Edit({ p }: { p: Partial<Product> }) {
@@ -29,7 +35,7 @@ function Edit({ p }: { p: Partial<Product> }) {
             reader.readAsDataURL(file)
           })
         : undefined
-      await api('edit', {
+      const saved = await api('edit', {
         ...Object.fromEntries(f),
         photo: undefined,
         id: p.id,
@@ -41,7 +47,8 @@ function Edit({ p }: { p: Partial<Product> }) {
         published: f.has('published'),
         upload,
       })
-      location.reload()
+      if (upload) location.assign('/admin?review=' + encodeURIComponent(saved.id))
+      else location.reload()
     } catch (e) {
       set(false)
       fail(message(e))
@@ -98,7 +105,10 @@ function Edit({ p }: { p: Partial<Product> }) {
         {p.image ? 'Replace photo' : 'Product photo'}
         <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required={!p.id} />
       </label>
-      <small>PNG, JPEG or WebP · Up to 2 MB</small>
+      <small>
+        PNG, JPEG or WebP · Up to 2 MB. A new photo queues a private 3D draft and replaces any
+        previous AI preview. Use a full-length photo against a plain background.
+      </small>
       {error && <div role="alert">{error}</div>}
       <button className="primary" disabled={busy}>
         Save figure
@@ -107,18 +117,36 @@ function Edit({ p }: { p: Partial<Product> }) {
   )
 }
 export function Admin() {
-  const { user, products, orders } = useShop()
+  const { user, products: catalogue, orders, simpleOwnerLogin } = useShop()
+  const [statuses, record] = useState<Record<string, Product['generation']>>({})
+  const products = catalogue.map((p) =>
+    p.sculpt && statuses[p.sculpt] ? { ...p, generation: statuses[p.sculpt] } : p,
+  )
   const [page, select] = useState('Overview'),
+    [studio, setStudio] = useState<Product>(),
     [item, edit] = useState<Partial<Product>>(),
     [active, open] = useState<Order>(),
     [search, find] = useState('')
+  useEffect(() => {
+    if (!user?.owner) return
+    const url = new URL(location.href)
+    const id = url.searchParams.get('review')
+    if (!id) return
+    const product = catalogue.find((p) => p.id === id)
+    if (product) {
+      select('Inventory')
+      edit(product)
+    }
+    url.searchParams.delete('review')
+    history.replaceState(history.state, '', url)
+  }, [catalogue, user])
   if (!user?.owner)
     return (
       <main className="admin">
         <header className="top row">
           <Brand />
         </header>
-        <Auth owner />
+        <Auth owner simpleOwnerLogin={simpleOwnerLogin} />
       </main>
     )
   const low = products.filter((p) => p.stock < 5 && p.published)
@@ -142,7 +170,10 @@ export function Admin() {
             <img src={p.image} alt="" />
             <span>
               {p.name}
-              <small>{p.published ? p.series : 'Draft'}</small>
+              <small>
+                {p.published ? p.series : 'Draft'}
+                {p.generation ? ' · 3D ' + p.generation : ''}
+              </small>
             </span>
             <span className={p.stock < 5 ? 'warn' : ''}>{p.stock} left</span>
             <b>{money(p.price)}</b>
@@ -165,8 +196,10 @@ export function Admin() {
       </header>
       <div className="workspace">
         <nav>
-          {['Overview', 'Orders', 'Inventory'].map((n, i) => {
-            const Icon = [LayoutDashboard, ShoppingBag, Package][i]
+          {['Overview', 'Orders', 'Inventory', 'Drops', 'Analytics'].map((n, i) => {
+            const Icon = [LayoutDashboard, ShoppingBag, Package, CalendarClock, ChartNoAxesColumn][
+              i
+            ]
             return (
               <button
                 key={n}
@@ -194,7 +227,7 @@ export function Admin() {
                 New figure
               </button>
             ) : (
-              <small>Sandbox · All time</small>
+              <small>{page === 'Analytics' ? 'Simulator · India' : 'Simulator · All time'}</small>
             )}
           </div>
           {page === 'Overview' ? (
@@ -207,6 +240,7 @@ export function Admin() {
                   </div>
                 ))}
               </div>
+              <Insights edit={edit} expand={() => select('Analytics')} />
               <div className="box">
                 <div className="row spread">
                   <h2>Recent orders</h2>
@@ -222,6 +256,10 @@ export function Admin() {
               </div>
               <Operations />
             </>
+          ) : page === 'Analytics' ? (
+            <Insights edit={edit} />
+          ) : page === 'Drops' ? (
+            <DropStudio />
           ) : (
             <div className="box stack">
               <input
@@ -248,7 +286,35 @@ export function Admin() {
       </div>
       {item && (
         <Modal title={item.id ? 'Edit figure' : 'New figure'} close={() => edit(undefined)}>
+          {item.id && (
+            <button
+              type="button"
+              className="outline studio-link"
+              onClick={() => {
+                setStudio(products.find((p) => p.id === item.id))
+                edit(undefined)
+              }}
+            >
+              Open media studio
+            </button>
+          )}
+          {item.id && (
+            <ReviewSculpt
+              p={products.find((p) => p.id === item.id)!}
+              onChange={(id, state) => record((prev) => ({ ...prev, [id]: state }))}
+            />
+          )}
           <Edit p={item} />
+        </Modal>
+      )}
+      {studio && (
+        <Modal
+          title={studio.name + ' · Media Studio'}
+          wide
+          studio
+          close={() => setStudio(undefined)}
+        >
+          <MediaStudio p={studio} />
         </Modal>
       )}
       {active && (

@@ -9,7 +9,7 @@ import {
   scrypt,
   timingSafeEqual,
 } from 'node:crypto'
-import { Problem, digest, tx } from './db'
+import { Problem, digest, tx, simpleOwnerLogin } from './db'
 import { required } from './transport'
 import { mail } from './mail'
 const email = z.email().max(200).toLowerCase()
@@ -118,7 +118,9 @@ export async function authenticate(
     )
       throw denied
     id = result.id
-    if (result.owner) {
+    if (result.owner && simpleOwnerLogin() && !data.code) {
+      await db.query("insert into audit(actor,action) values ($1,'Local demo owner login')", [id])
+    } else if (result.owner) {
       const token = data.code || ''
       const now = Date.now()
       const totp = new TOTP({ secret: required('OWNER_TOTP_SECRET', 32), period: 30, digits: 6 })

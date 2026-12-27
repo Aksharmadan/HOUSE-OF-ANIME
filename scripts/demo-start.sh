@@ -21,7 +21,7 @@ if [ -n "${NEON_DATABASE_URL:-}" ]; then
   export JOBS_PASSWORD="$(node scripts/neon-url.mjs hoa_jobs password)"
   export DATABASE_URL="$(node scripts/neon-url.mjs hoa url)"
   export JOBS_DATABASE_URL="$(node scripts/neon-url.mjs hoa_jobs url)"
-  { sed '/^commit;/d' db/schema.sql; cat db/providers.sql; printf 'commit;\n'; } |
+  { sed '/^commit;/d' db/schema.sql; cat db/providers.sql db/collection.sql; printf 'commit;\n'; } |
     PGDATABASE="$NEON_DATABASE_URL" psql -q -v ON_ERROR_STOP=1 -v pass="$store_password" -v jobpass="$JOBS_PASSWORD"
 else
   demo_mode=local
@@ -37,7 +37,7 @@ else
   gosu postgres "$postgres_bin/pg_ctl" -D "$demo_data/db" -o "-h 127.0.0.1 -p 55473 -k $demo_data" -l "$demo_data/postgres.log" -w start >/dev/null
   export PGPASSWORD="$DB_ROOT"
   createdb -h 127.0.0.1 -p 55473 -U postgres hoa
-  { sed '/^commit;/d' db/schema.sql; cat db/providers.sql; printf 'commit;\n'; } |
+  { sed '/^commit;/d' db/schema.sql; cat db/providers.sql db/collection.sql; printf 'commit;\n'; } |
     psql -q -h 127.0.0.1 -p 55473 -U postgres -d hoa -v ON_ERROR_STOP=1 -v pass="$store_password" -v jobpass="$JOBS_PASSWORD"
 fi
 node scripts/seed.mjs

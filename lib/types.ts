@@ -1,3 +1,4 @@
+import type { Collection, Drop, Exhibit, ProductRelease } from './exhibit-types'
 export type Product = {
   id: string
   name: string
@@ -10,10 +11,22 @@ export type Product = {
   description: string
   revision: number
   published: boolean
+  tags?: string[] | null
+  sculpt?: string | null
+  generation?: 'queued' | 'building' | 'failed' | 'published' | 'review' | null
+  accent?: string | null
+  featured?: boolean
+  modelReady?: boolean
+  film?: string | null
 }
 export type User = { name: string; email: string; owner: boolean }
 export type Line = { id: string; qty: number }
-export type Item = Line & Pick<Product, 'name' | 'image' | 'price'>
+export type Item = Line &
+  Pick<Product, 'name' | 'image' | 'price'> & {
+    series?: string
+    drop?: string
+    preorder?: { dispatch: string; terms: string }
+  }
 export type Quote = {
   items: Item[]
   subtotal: number
@@ -25,6 +38,7 @@ export type Quote = {
   days?: string
   needsPin?: boolean
   coupon: string | null
+  requiresPreorderConsent?: boolean
 }
 export type Order = Quote & {
   id: string
@@ -39,7 +53,14 @@ export type Order = Quote & {
   address: Record<string, string>
 }
 export type Data = {
+  simpleOwnerLogin?: boolean
   carrierRates: boolean
+  exhibit?: Exhibit
+  release?: ProductRelease
+  serverTime?: number
+  dropSkus?: string[]
+  drops?: Drop[]
+  collection?: Collection
   products: Product[]
   user: User | null
   saved: string[]

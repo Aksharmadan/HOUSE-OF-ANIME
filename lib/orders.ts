@@ -1,3 +1,4 @@
+import { releaseRule } from './drops'
 import { queue } from './jobs'
 import type { Service } from './shiprocket'
 import { z } from 'zod'
@@ -19,7 +20,12 @@ export const address = z.object({
   state: z.string().trim().min(2).max(80),
   pin: z.string().regex(/^[1-9]\d{5}$/),
 })
-const checkout = bag.extend({ address, request: z.uuid(), expected: z.int().positive() })
+const checkout = bag.extend({
+  address,
+  request: z.uuid(),
+  expected: z.int().positive(),
+  acceptPreorder: z.literal(true).optional(),
+})
 export async function quote(
   db: PoolClient,
   input: unknown,
@@ -29,18 +35,40 @@ export async function quote(
   const { lines, code } = bag.parse(input)
   if (new Set(lines.map((l) => l.id)).size !== lines.length) throw new Problem('Refresh your bag.')
   const { rows } = await db.query(
-    'select id,name,stock,price,image from products where published and id=any($1) order by id' +
+    'select id,name,stock,price,image,series from products where published and id=any($1) order by id' +
       (reserve ? ' for update' : ''),
     [lines.map((l) => l.id)],
   )
   if (rows.length !== lines.length)
     throw new Problem('A figure is no longer available. Refresh your bag.', 409)
-  const items: Item[] = rows.map(({ stock, ...p }) => {
+  const items: Item[] = []
+  for (const { stock, ...p } of rows) {
     const qty = lines.find((l) => l.id === p.id)!.qty
-    if (stock < qty)
+    const release = await releaseRule(db, p.id)
+    if (release && !release.authorized) {
+      throw new Problem(
+        release.member
+          ? 'This release is unavailable for checkout right now.'
+          : 'Sign in to purchase a Collector Drop.',
+        409,
+      )
+    }
+    if (
+      release &&
+      (release.mine + qty > release.customer_limit || release.used + qty > release.edition)
+    )
+      throw new Problem('The release allocation or collector purchase limit was reached.', 409)
+    if (!release?.dispatch && stock < qty)
       throw new Problem(p.name + ' has only ' + stock + ' left. Update your bag.', 409)
-    return { ...p, qty } as Item
-  })
+    items.push({
+      ...p,
+      qty,
+      ...(release && { drop: release.drop_id }),
+      ...(release?.dispatch && {
+        preorder: { dispatch: release.dispatch.toISOString(), terms: release.terms },
+      }),
+    })
+  }
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0)
   let discount = 0
   if (code) {
@@ -58,10 +86,19 @@ export async function quote(
   const shipping = service?.cost ?? (subtotal >= 300000 ? 0 : 9900)
   const total = subtotal - discount + shipping
   if (total > 100000000 || total <= 0) throw new Problem('Please contact us about this order size.')
-  return { items, subtotal, discount, shipping, total, coupon: code || null }
+  return {
+    items,
+    subtotal,
+    discount,
+    shipping,
+    total,
+    coupon: code || null,
+    ...(items.some((i) => i.preorder) && { requiresPreorderConsent: true }),
+  }
 }
 async function stock(db: PoolClient, o: Order, direction: 1 | -1, reason: string) {
   for (const p of o.items) {
+    if (p.preorder) continue
     const delta = direction * p.qty
     await db.query('update products set stock=stock+$1 where id=$2', [delta, p.id])
     await db.query('insert into movements(product,amount,reason,reference) values ($1,$2,$3,$4)', [
@@ -101,6 +138,8 @@ export async function reserve(
   }
   if (service && service.pin !== data.address.pin) throw new Problem('Shipping PIN changed.', 409)
   const q = await quote(db, data, true, service)
+  if (q.requiresPreorderConsent && !data.acceptPreorder)
+    throw new Problem('Review and accept the preorder terms.')
   if (data.expected !== q.total)
     throw new Problem('Prices have changed. Refresh to review your total.', 409)
   const {
@@ -123,6 +162,12 @@ export async function reserve(
       service || null,
     ],
   )
+  for (const i of q.items)
+    if (i.drop)
+      await db.query(
+        'insert into drop_allocations(order_id,product,drop_id,qty) values($1,$2,$3,$4)',
+        [o.id, i.id, i.drop, i.qty],
+      )
   await stock(db, o, -1, 'Reserved')
   await log(db, o.id, 'Pending')
   return o
@@ -235,6 +280,11 @@ export async function transition(db: PoolClient, actor: string, owner: boolean, 
   } else {
     if (!states[o.status]?.includes(status) || o.payment !== 'Paid')
       throw new Problem('Order state changed. Refresh and try again.', 409)
+    if (
+      status === 'Shipped' &&
+      o.items.some((i: Item) => i.preorder && Date.parse(i.preorder.dispatch) > Date.now())
+    )
+      throw new Problem('The preorder dispatch date has not arrived.', 409)
     if (status === 'Shipped')
       await db.query('update orders set tracking=$1 where id=$2', [dispatch(id, o.address.pin), id])
     await log(db, id, status)
