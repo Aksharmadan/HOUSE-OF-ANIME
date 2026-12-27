@@ -78,6 +78,14 @@ create policy shelf_access on shelf to hoa using (
 create or replace function end_session(target text) returns void language sql security definer set search_path=pg_catalog,public as $$
  delete from sessions where token=target
 $$;
+-- Serialize demo sign-ins without changing the one-time-code replay counter.
+create or replace function end_owner_sessions(target uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$
+begin
+ perform 1 from users where id=target and owner for update;
+ if found then delete from sessions where member=target; end if;
+end;$$;
+revoke all on function end_owner_sessions(uuid) from public;
+grant execute on function end_owner_sessions(uuid) to hoa;
 create or replace function rotate_owner(target uuid,step bigint) returns boolean language plpgsql security definer set search_path=pg_catalog,public as $$
 begin
  update users set last_factor=step where id=target and owner and (last_factor is null or last_factor<step);

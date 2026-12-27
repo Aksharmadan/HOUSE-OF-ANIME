@@ -24,12 +24,13 @@ await db.query('begin')
 if (process.env.HOSTED_DEMO === '1') {
   const hash = process.env.DEMO_OWNER_PASSWORD_HASH
   const secret = process.env.OWNER_TOTP_SECRET
-  if (hash || secret) {
+  const passwordOnly = process.env.DEMO_OWNER_PASSWORD_ONLY === '1'
+  if (hash || secret || passwordOnly) {
     if (
       !/^s2\.[a-f0-9]{32}\.[a-f0-9]{128}$/.test(hash ?? '') ||
-      !/^[A-Z2-7]{32}$/.test(secret ?? '')
+      (!passwordOnly && !/^[A-Z2-7]{32}$/.test(secret ?? ''))
     ) {
-      throw Error('Check the hosted owner password hash and authenticator configuration.')
+      throw Error('Check the hosted owner sign-in configuration.')
     }
     // Never promote an existing customer. Keep the MFA replay counter across restarts.
     const result = await db.query(

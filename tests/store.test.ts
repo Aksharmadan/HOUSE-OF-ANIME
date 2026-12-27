@@ -946,6 +946,65 @@ test('owner image uploads enqueue private 3D jobs and a replacement invalidates 
   assert.equal(await publicSculpt(), null)
 })
 
+test('hosted simulator password login is opt-in and limited to its configured owner', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const { hashPassword } = await import('../lib/auth')
+  const { simpleOwnerLogin } = await import('../lib/db')
+  const email = randomUUID() + '@example.test'
+  const password = randomUUID()
+  const hash = await hashPassword(password)
+  const demo = {
+    HOSTED_DEMO: '1',
+    OWNER_EMAIL: email,
+    DEMO_OWNER_PASSWORD_ONLY: '1',
+    OWNER_TOTP_SECRET: '',
+    PAYMENT_PROVIDER: 'simulator',
+    SHIPPING_PROVIDER: 'simulator',
+    STORE_MODE: 'local',
+  }
+  const previous = { ...process.env }
+  try {
+    Object.assign(process.env, demo)
+    const seed = (value: string) =>
+      execFileSync(process.execPath, ['scripts/seed.mjs'], {
+        env: { ...process.env, DATABASE_URL: url, DEMO_OWNER_PASSWORD_HASH: value },
+        stdio: 'pipe',
+      })
+    assert.throws(() => seed(''))
+    seed(hash)
+    const login = (address = email, secret = password, admin = true) =>
+      tx((db) => authenticate(db, '', { email: address, password: secret }, false, admin))
+    assert.equal((await read('', 'admin')).simpleOwnerLogin, true)
+    await assert.rejects(login(email, randomUUID()), /sign-in/)
+    await assert.rejects(login(email, password, false), /sign-in/)
+    const customer = randomUUID() + '@example.test'
+    await root.query("insert into users(name,email,hash) values('Collector',$1,$2)", [
+      customer,
+      hash,
+    ])
+    await assert.rejects(login(customer), /sign-in/)
+    const first = await login()
+    assert.equal((await read(first, 'admin')).user?.owner, true)
+    const second = await login()
+    assert.equal((await read(first, 'admin')).user, null)
+    assert.equal((await read(second, 'admin')).user?.owner, true)
+    process.env.OWNER_EMAIL = customer
+    await assert.rejects(login(), /sign-in/)
+    process.env.STORE_MODE = 'neon_demo'
+    assert.equal(simpleOwnerLogin(), true)
+    process.env.PAYMENT_PROVIDER = 'razorpay_test'
+    assert.equal(simpleOwnerLogin(), false)
+    process.env.PAYMENT_PROVIDER = 'simulator'
+    delete process.env.DEMO_OWNER_PASSWORD_ONLY
+    assert.equal(simpleOwnerLogin(), false)
+  } finally {
+    for (const key of Object.keys(demo)) {
+      if (previous[key] === undefined) delete process.env[key]
+      else process.env[key] = previous[key]
+    }
+  }
+})
+
 test('hosted owner survives re-seeding, prevents MFA replay and revokes sessions on rotation', async () => {
   const { execFileSync } = await import('node:child_process')
   const { hashPassword } = await import('../lib/auth')

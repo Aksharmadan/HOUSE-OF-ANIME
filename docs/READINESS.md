@@ -4,6 +4,10 @@
 
 [Merchant setup](PROVIDERS.md) · [Local instructions](../README.md) · [Latest screenshots](provider-evidence/gallery.html) · [Original design audit and baseline](BASELINE.md)
 
+## Demo owner access
+
+The Render simulator uses email and password for owner sign-in. Before commercial launch, disable the demo password-only setting, enrol the merchant in two-factor authentication and verify recovery. The two-factor test results below cover the default authentication policy.
+
 ## Film, reconstruction and owner analytics review · 27 December 2026
 
 **Commercial release remains NO-GO.** These results apply to a local optimized build and a disposable PostgreSQL database. This feature pass did not publish a new build or enable merchant providers.

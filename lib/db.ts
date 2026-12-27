@@ -35,10 +35,18 @@ export function local() {
     throw new Problem('Store is offline', 503)
 }
 export function simpleOwnerLogin() {
+  if (process.env.HOSTED_DEMO === '1') {
+    return (
+      process.env.DEMO_OWNER_PASSWORD_ONLY === '1' &&
+      ['local', 'neon_demo'].includes(process.env.STORE_MODE || '') &&
+      process.env.PAYMENT_PROVIDER === 'simulator' &&
+      process.env.SHIPPING_PROVIDER === 'simulator' &&
+      process.env.MAIL_PROVIDER === 'local'
+    )
+  }
   return (
     process.env.LOCAL_OWNER_PASSWORD_ONLY === '1' &&
     process.env.STORE_MODE === 'local' &&
-    process.env.HOSTED_DEMO !== '1' &&
     process.env.STORE_ORIGIN === 'http://127.0.0.1:3410' &&
     /^postgres:\/\/hoa:\w+@127\.0\.0\.1:55473\/hoa$/.test(process.env.DATABASE_URL || '')
   )

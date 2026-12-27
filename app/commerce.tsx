@@ -530,7 +530,7 @@ export function Auth({
               Open House of Anime in your authenticator app. Enter the current six-digit code. If
               you already used it, wait for the next code.
             </small>
-          ) : (
+          ) : owner ? null : (
             <small>Use test credentials of at least 12 characters.</small>
           )}
           {error && <div role="alert">{error}</div>}

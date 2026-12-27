@@ -118,8 +118,12 @@ export async function authenticate(
     )
       throw denied
     id = result.id
-    if (result.owner && simpleOwnerLogin() && !data.code) {
-      await db.query("insert into audit(actor,action) values ($1,'Local demo owner login')", [id])
+    if (result.owner && simpleOwnerLogin()) {
+      if (process.env.HOSTED_DEMO === '1') {
+        if (data.email !== process.env.OWNER_EMAIL) throw denied
+        await db.query('select end_owner_sessions($1)', [id])
+      }
+      await db.query("insert into audit(actor,action) values ($1,'Demo owner password login')", [id])
     } else if (result.owner) {
       const token = data.code || ''
       const now = Date.now()
