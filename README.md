@@ -79,3 +79,12 @@ The server guard restricts this build to local mode and the named loopback datab
 Create a dedicated Neon Free project. In its connection dialog choose the database owner and disable connection pooling. Copy the direct PostgreSQL URL with its TLS options. On the Render service, open **Environment** and add `NEON_DATABASE_URL` as a private environment variable. Save and deploy the latest commit. The app initializes a fresh catalogue in the Neon database and keeps orders and accounts there across restarts. Keep the connection string out of source files and logs.
 
 The hosted process forces simulator payments and shipping and uses local-only email. The Neon demo skips notification jobs and the periodic worker so idle database compute can suspend. The default Docker path still uses temporary storage when the variable is absent. Existing records from the temporary database are separate from the new catalogue.
+
+## Hosted demo owner access
+
+The Docker demo uses the dedicated owner account `owner@example.test`. Provision both runtime settings on Render before deploying. Keep the login password in a password manager and enrol the QR code privately in an authenticator app. Never add the password or the QR to Git.
+
+- `DEMO_OWNER_PASSWORD_HASH` is the output of `hashPassword` from `lib/auth.ts` for a fresh, unique password. The app stores only its salted scrypt hash on Render.
+- `OWNER_TOTP_SECRET` is the same 32-character Base32 key as the authenticator entry. Use SHA-1 with six digits and a 30-second period.
+
+Keep both settings stable across deploys. Replacing the password hash invalidates prior owner sessions when the seed runs. Rotate both settings together if credentials are lost. Omitting both leaves hosted owner access unavailable. Hosted sign-in always requires the second factor. These settings do not enable persistent order storage.

@@ -20,24 +20,54 @@ const db = new pg.Client(
       },
 )
 await db.connect()
-const salt = randomBytes(16).toString('hex')
 await db.query('begin')
-await db.query(
-  'insert into users(name,email,hash,owner) values($1,$2,$3,true) on conflict ' +
-    (DATABASE_URL.endsWith('/hoa_test')
-      ? '(email) do update set hash=excluded.hash,last_factor=null where users.owner'
-      : 'do nothing'),
-  [
-    'Hardik',
-    OWNER_EMAIL,
-    's2.' +
-      salt +
-      '.' +
-      scryptSync(OWNER_PASSWORD, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 67108864 }).toString(
-        'hex',
-      ),
-  ],
-)
+if (process.env.HOSTED_DEMO === '1') {
+  const hash = process.env.DEMO_OWNER_PASSWORD_HASH
+  const secret = process.env.OWNER_TOTP_SECRET
+  if (hash || secret) {
+    if (
+      !/^s2\.[a-f0-9]{32}\.[a-f0-9]{128}$/.test(hash ?? '') ||
+      !/^[A-Z2-7]{32}$/.test(secret ?? '')
+    ) {
+      throw Error('Check the hosted owner password hash and authenticator configuration.')
+    }
+    // Never promote an existing customer. Keep the MFA replay counter across restarts.
+    const result = await db.query(
+      `insert into users(name,email,hash,owner) values('Hardik',$1,$2,true)
+       on conflict(email) do update set hash=excluded.hash
+       where users.owner and users.hash is distinct from excluded.hash
+       returning id`,
+      [OWNER_EMAIL, hash],
+    )
+    if (result.rowCount) {
+      await db.query('delete from sessions where member=$1', [result.rows[0].id])
+    } else if (
+      !(await db.query('select 1 from users where email=$1 and owner', [OWNER_EMAIL])).rowCount
+    ) {
+      throw Error('Hosted owner email is already assigned to a customer.')
+    }
+  } else {
+    console.warn('Hosted owner sign-in is disabled until both credentials are configured.')
+  }
+} else {
+  const salt = randomBytes(16).toString('hex')
+  await db.query(
+    'insert into users(name,email,hash,owner) values($1,$2,$3,true) on conflict ' +
+      (DATABASE_URL.endsWith('/hoa_test')
+        ? '(email) do update set hash=excluded.hash,last_factor=null where users.owner'
+        : 'do nothing'),
+    [
+      'Hardik',
+      OWNER_EMAIL,
+      's2.' +
+        salt +
+        '.' +
+        scryptSync(OWNER_PASSWORD, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 67108864 }).toString(
+          'hex',
+        ),
+    ],
+  )
+}
 const rows = [
   [
     'luffy',

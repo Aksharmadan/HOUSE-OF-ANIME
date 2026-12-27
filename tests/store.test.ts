@@ -945,3 +945,41 @@ test('owner image uploads enqueue private 3D jobs and a replacement invalidates 
   assert.notEqual((await status()).id, before.id)
   assert.equal(await publicSculpt(), null)
 })
+
+test('hosted owner survives re-seeding, prevents MFA replay and revokes sessions on rotation', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const { hashPassword } = await import('../lib/auth')
+  const email = randomUUID() + '@example.test'
+  const password = randomUUID()
+  const hash = await hashPassword(password)
+  const seed = (value: string, account = email) =>
+    execFileSync(process.execPath, ['scripts/seed.mjs'], {
+      env: {
+        ...process.env,
+        DATABASE_URL: url,
+        HOSTED_DEMO: '1',
+        OWNER_EMAIL: account,
+        DEMO_OWNER_PASSWORD_HASH: value,
+        OWNER_PASSWORD: '',
+        LOCAL_OWNER_PASSWORD_ONLY: '1',
+      },
+      stdio: 'pipe',
+    })
+  assert.throws(() => seed('bad-hash'))
+  seed(hash)
+  const code = new TOTP({ secret: process.env.OWNER_TOTP_SECRET! }).generate()
+  const login = () => tx((db) => authenticate(db, '', { email, password, code }, false, true))
+  const token = await login()
+  seed(hash)
+  assert.equal((await read(token, 'admin')).user?.owner, true)
+  await assert.rejects(login(), /sign-in/)
+  seed(await hashPassword(randomUUID()))
+  assert.equal((await read(token, 'admin')).user, null)
+  const customer = randomUUID() + '@example.test'
+  await root.query("insert into users(name,email,hash) values('Collector',$1,$2)", [customer, hash])
+  assert.throws(() => seed(hash, customer))
+  assert.equal(
+    (await root.query('select owner from users where email=$1', [customer])).rows[0].owner,
+    false,
+  )
+})

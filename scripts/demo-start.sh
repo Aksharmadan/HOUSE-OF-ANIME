@@ -8,11 +8,11 @@ unset RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET SHIPROCKET_API_EMAIL SHIPROCKET_API_PA
 export STORE_ORIGIN="${RENDER_EXTERNAL_URL:-http://127.0.0.1:$PORT}"
 export OWNER_EMAIL=owner@example.test
 export HOSTED_DEMO=1
-export OWNER_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+# Provision the hosted login from runtime secrets. Never reuse the local password.
+unset OWNER_PASSWORD LOCAL_OWNER_PASSWORD_ONLY
 export DB_ROOT="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
 export JOBS_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
 export SANDBOX_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
-export OWNER_TOTP_SECRET="$(node --input-type=module -e 'import { Secret } from "otpauth";process.stdout.write(new Secret({ size: 20 }).base32)')"
 store_password="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
 if [ -n "${NEON_DATABASE_URL:-}" ]; then
   demo_mode=neon
@@ -41,7 +41,7 @@ else
     psql -q -h 127.0.0.1 -p 55473 -U postgres -d hoa -v ON_ERROR_STOP=1 -v pass="$store_password" -v jobpass="$JOBS_PASSWORD"
 fi
 node scripts/seed.mjs
-unset OWNER_PASSWORD DB_ROOT PGPASSWORD NEON_DATABASE_URL
+unset DEMO_OWNER_PASSWORD_HASH DB_ROOT PGPASSWORD NEON_DATABASE_URL
 if [ -n "${DEMO_PERSISTENCE_CHECK:-}" ]; then
   node --import tsx scripts/demo-persistence.ts
 fi

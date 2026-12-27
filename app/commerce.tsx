@@ -451,7 +451,7 @@ export function Auth({
             <input
               type="email"
               name="email"
-              autoComplete="email"
+              autoComplete={owner ? 'username' : 'email'}
               defaultValue={owner && simpleOwnerLogin ? 'owner@example.test' : undefined}
               required
             />
@@ -473,6 +473,8 @@ export function Auth({
               <input
                 inputMode="numeric"
                 name="code"
+                aria-describedby="owner-code-help"
+                title="Enter the current six-digit code from your authenticator app"
                 autoComplete="one-time-code"
                 required
                 pattern="[0-9]{6}"
@@ -519,7 +521,14 @@ export function Auth({
               )}
             </>
           )}
-          <small>Local preview · Use test credentials of at least 12 characters.</small>
+          {owner && !simpleOwnerLogin ? (
+            <small id="owner-code-help">
+              Open House of Anime in your authenticator app. Enter the current six-digit code. If
+              you already used it, wait for the next code.
+            </small>
+          ) : (
+            <small>Use test credentials of at least 12 characters.</small>
+          )}
           {error && <div role="alert">{error}</div>}
           <button className="primary" disabled={busy}>
             {recover ? 'Reset password' : newUser ? 'Create account' : 'Sign in'}
