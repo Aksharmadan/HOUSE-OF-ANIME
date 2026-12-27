@@ -397,6 +397,9 @@ export function Auth({
   const [newUser, register] = useState(false),
     [error, fail] = useState(''),
     [busy, wait] = useState(false)
+  // A native GET before hydration would put credentials in the address bar.
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
   async function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     wait(true)
@@ -437,6 +440,7 @@ export function Auth({
         </h1>
         <form
           key={recover ? 'reset' : newUser ? 'new' : 'login'}
+          method="post"
           className="stack"
           onSubmit={login}
         >
@@ -530,7 +534,8 @@ export function Auth({
             <small>Use test credentials of at least 12 characters.</small>
           )}
           {error && <div role="alert">{error}</div>}
-          <button className="primary" disabled={busy}>
+          <noscript>Enable JavaScript to sign in.</noscript>
+          <button className="primary" disabled={!ready || busy}>
             {recover ? 'Reset password' : newUser ? 'Create account' : 'Sign in'}
             <ArrowRight size={18} />
           </button>
